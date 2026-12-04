@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlparse
 
 from shady.images import EDIT_BODY_LIMIT, make_picture
 from shady.web_api import ShadyAPI
+from shady.security import RateLimiter
 
 
 ROOT = Path(__file__).resolve().parent
@@ -70,6 +71,9 @@ def _configure_logging() -> None:
 
 
 def make_handler(api: ShadyAPI):
+    # Global limits avoid trusting spoofable forwarded client addresses.
+    login_limit = RateLimiter(limit=30, window=60)
+    api_limit = RateLimiter(limit=120, window=60)
     class Handler(BaseHTTPRequestHandler):
         server_version = "ShadyWeb/1.0"
         protocol_version = "HTTP/1.1"
@@ -225,6 +229,10 @@ def make_handler(api: ShadyAPI):
         def do_POST(self) -> None:
             path = urlparse(self.path).path
             if path == "/api/login":
+                self.close_connection = True
+                if not login_limit.allow("login"):
+                    self._json(429, {"error": "Too many login attempts. Try again shortly."})
+                    return
                 session = api.start_session(self._bearer())
                 if session is None:
                     self._json(401, {"error": "Check your private access code."})
@@ -235,6 +243,7 @@ def make_handler(api: ShadyAPI):
                     self._json(200, {"authenticated": True}, cookies=cookie)
                 return
             if path == "/api/logout":
+                self.close_connection = True
                 self._json(200, {}, cookies=self._logout_cookies())
                 return
             if path not in POST_BODY_LIMITS:
@@ -246,6 +255,10 @@ def make_handler(api: ShadyAPI):
             if not api.authorized(supplied):
                 self.close_connection = True
                 self._json(401, {"error": "Check your private access code."})
+                return
+            if not api_limit.allow("authenticated"):
+                self.close_connection = True
+                self._json(429, {"error": "Too many requests. Try again shortly."})
                 return
             if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
                 # The unread body would corrupt a reused connection.
