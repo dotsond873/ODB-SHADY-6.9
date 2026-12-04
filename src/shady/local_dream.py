@@ -81,8 +81,15 @@ def picture(payload, *, edit):
                     return 200, {"image": "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")}
     except requests.Timeout:
         return 504, {"error": "Local Dream timed out."}
-    except (requests.RequestException, ValueError, KeyError, TypeError, OSError):
-        pass
+    except requests.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else 0
+        return 502, {"error": f"Local Dream returned HTTP {status}. Check host mode and model selection."}
+    except requests.ConnectionError:
+        return 502, {"error": "Local Dream connection failed. Check Tailscale and the spare phone."}
+    except requests.RequestException:
+        return 502, {"error": "Local Dream network request failed."}
+    except (ValueError, KeyError, TypeError, OSError):
+        return 502, {"error": "Local Dream returned invalid image data."}
     finally:
         _lock.release()
     return 502, {"error": "Local Dream could not deliver an image. Check host mode and model selection."}
