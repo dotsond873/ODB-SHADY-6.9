@@ -62,3 +62,7 @@ Render checks `/api/health`. The endpoint reports service health and whether a m
 In the Render web service environment, set `OPENAI_API_KEY` to an OpenAI API key with image-model access and billing. Picture creation and edits use OpenAI's Images API with `gpt-image-2`. Text chat continues to use the existing Groq configuration. Photo edits send the selected photo and instructions to OpenAI. Picture results can be downloaded in the chat.
 
 To give Beth her own access, set `SHADY_BETH_ACCESS_TOKEN` to a unique private code of at least 32 characters. Save and deploy. Both codes open the same chat and picture tools. Each tab starts a separate conversation.
+
+### Image-editing timeout limitation
+
+The Local Dream edit path is currently synchronous: the Render web request waits for the private host and streams SSE progress events back to the client. A 600-second read timeout is configured only for Local Dream edits; image generation remains at 180 seconds and connection establishment remains at 10 seconds. Render or an upstream proxy may impose a shorter request or idle timeout. If the platform terminates the request before the edit completes, synchronous editing cannot be made reliable solely by raising the read timeout; the next valid design is an asynchronous job queue with polling or push status. No asynchronous architecture or deployment change is included in this patch.

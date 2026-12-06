@@ -87,3 +87,64 @@ def test_invalid_stream_diagnostic(monkeypatch):
         status, result = picture({"prompt": "cat"}, edit=False)
         assert status == 502
         assert "invalid image data" in result["error"]
+
+
+def test_edit_and_generation_read_timeouts(monkeypatch):
+    monkeypatch.setenv("LOCAL_DREAM_HOST", "100.64.0.1")
+    event = {"type": "complete", "width": 1, "height": 1, "channels": 3,
+             "image": base64.b64encode(b"abc").decode()}
+    with patch("shady.local_dream.requests.Session") as factory:
+        response = factory.return_value.__enter__.return_value.post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [b"data: " + json.dumps(event).encode()]
+        assert picture({"prompt": "cat"}, edit=False)[0] == 200
+        generation_timeout = factory.return_value.__enter__.return_value.post.call_args.kwargs["timeout"]
+        assert generation_timeout == (10, 180)
+
+        assert picture({"prompt": "cat", "photo": base64.b64encode(b"not-an-image") .decode()}, edit=True)[0] == 400
+
+
+def test_edit_timeout_is_600_seconds(monkeypatch):
+    import io
+    from PIL import Image
+
+    monkeypatch.setenv("LOCAL_DREAM_HOST", "100.64.0.1")
+    buffer = io.BytesIO()
+    Image.new("RGB", (1, 1), "white").save(buffer, format="PNG")
+    photo = base64.b64encode(buffer.getvalue()).decode()
+    event = {"type": "complete", "width": 1, "height": 1, "channels": 3,
+             "image": base64.b64encode(b"abc").decode()}
+    with patch("shady.local_dream.requests.Session") as factory:
+        session = factory.return_value.__enter__.return_value
+        response = session.post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [b"data: " + json.dumps(event).encode()]
+        assert picture({"prompt": "cat", "photo": photo}, edit=True)[0] == 200
+        assert session.post.call_args.kwargs["timeout"] == (10, 600)
+
+
+def test_sse_error_is_reported(monkeypatch):
+    import io
+    from PIL import Image
+
+    monkeypatch.setenv("LOCAL_DREAM_HOST", "100.64.0.1")
+    buffer = io.BytesIO()
+    Image.new("RGB", (1, 1), "white").save(buffer, format="PNG")
+    photo = base64.b64encode(buffer.getvalue()).decode()
+    with patch("shady.local_dream.requests.Session") as factory:
+        response = factory.return_value.__enter__.return_value.post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [
+            b"data: " + json.dumps({"type": "progress", "step": 4}).encode(),
+            b"data: " + json.dumps({"type": "error", "message": "model out of memory"}).encode(),
+        ]
+        status, result = picture({"prompt": "cat", "photo": photo}, edit=True)
+        assert status == 502
+        assert "model out of memory" in result["error"]
+
+
+def test_stream_without_completion_is_reported(monkeypatch):
+    monkeypatch.setenv("LOCAL_DREAM_HOST", "100.64.0.1")
+    with patch("shady.local_dream.requests.Session") as factory:
+        response = factory.return_value.__enter__.return_value.post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [b"data: " + json.dumps({"type": "progress", "step": 2}).encode()]
+        status, result = picture({"prompt": "cat"}, edit=False)
+        assert status == 502
+        assert "ended without delivering an image" in result["error"]

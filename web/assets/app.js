@@ -390,25 +390,42 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (_) {
+      throw new Error("Shady returned an unreadable " + (action === "chat" ? "message" : "picture") + " response.");
+    }
     if (!response.ok) {
       if (response.status === 401) showSession(false);
-      throw new Error(data.error || "The message could not be sent.");
+      throw new Error(data.error || "The " + (action === "chat" ? "message" : "picture request") + " could not be completed.");
     }
     addBubble("user", message);
     if (action === "chat") {
       addBubble("assistant", data.reply);
     } else {
+      if (!data.image || typeof data.image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(data.image)) {
+        throw new Error("The picture response did not contain a valid image.");
+      }
       const bubble = addBubble("assistant", "");
       const picture = document.createElement("img");
       picture.alt = message;
-      picture.onload = () => { chatLog.scrollTop = chatLog.scrollHeight; };
+      picture.onload = () => {
+        chatLog.scrollTop = chatLog.scrollHeight;
+        chatStatus.textContent = action === "edit" ? "Photo edit complete." : "Picture created.";
+      };
+      picture.onerror = () => {
+        bubble.remove();
+        chatStatus.textContent = "The returned image could not be displayed. Try the edit again.";
+      };
       picture.src = data.image;
       const save = document.createElement("a");
       save.href = data.image;
       save.download = "shady-picture-" + Date.now() + ".png";
       save.textContent = "Save picture";
       bubble.append(picture, save);
+      chatStatus.textContent = action === "edit" ? "Validating edited photo..." : "Validating picture...";
+      return;
     }
     chatStatus.textContent = "Connected. Shady is listening." + (action === "chat" && data.provider ? " Provider: " + data.provider + "." : "");
   } catch (error) {
