@@ -19,6 +19,8 @@ services:
         value: https://api.groq.com/openai/v1
       - key: SHADY_PROVIDER_NAME
         value: groq
+      - key: SHADY_IMAGE_PROVIDER
+        value: local_dream
       - key: SHADY_TIMEOUT_SECONDS
         value: "45"
 
