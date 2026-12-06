@@ -17,6 +17,7 @@ def test_local_dream_stream(monkeypatch):
         assert status == 200
         assert result["image"].startswith("data:image/png;base64,iVBOR")
         assert session.post.call_args.kwargs["json"]["steps"] == 20
+        assert session.post.call_args.kwargs["headers"]["Accept"] == "text/event-stream"
         assert session.trust_env is False
 
 

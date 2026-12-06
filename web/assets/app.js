@@ -398,13 +398,13 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
     }
     if (!response.ok) {
       if (response.status === 401) showSession(false);
-      throw new Error(data.error || "The " + (action === "chat" ? "message" : "picture request") + " could not be completed.");
+      throw new Error(data?.error || "The " + (action === "chat" ? "message" : "picture request") + " could not be completed.");
     }
     addBubble("user", message);
     if (action === "chat") {
       addBubble("assistant", data.reply);
     } else {
-      if (!data.image || typeof data.image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(data.image)) {
+      if (!data?.image || typeof data.image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(data.image)) {
         throw new Error("The picture response did not contain a valid image.");
       }
       const bubble = addBubble("assistant", "");
