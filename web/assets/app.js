@@ -149,7 +149,8 @@ function redrawMask() {
   if (!sourceImage) return;
   ctx.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
   ctx.save();
-  ctx.globalAlpha = .45;
+  ctx.globalAlpha = .5;
+ctx.filter = "invert(1)";
   ctx.drawImage(maskCanvas, 0, 0);
   ctx.restore();
 }
