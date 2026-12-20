@@ -33,6 +33,7 @@ class OpenAICompatibleProvider:
         base_url: str = "https://api.openai.com/v1",
         timeout: float = 45.0,
         transport: Transport | None = None,
+        supports_vision: bool = False,
     ) -> None:
         if not name.strip():
             raise ValueError("Provider name is required.")
@@ -47,6 +48,7 @@ class OpenAICompatibleProvider:
         self._api_key = api_key.strip()
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.supports_vision = supports_vision
         self._transport = transport or _urllib_transport
 
     def complete(self, *, system_prompt: str, messages: list[dict[str, Any]]) -> str:
@@ -57,8 +59,11 @@ class OpenAICompatibleProvider:
             if not isinstance(item, dict) or item.get("role") not in {"user", "assistant"}:
                 raise ValueError("Messages must contain user or assistant roles.")
             content = item.get("content")
-            if not isinstance(content, str):
-                raise ValueError("Message content must be text.")
+            if not isinstance(content, str) and not (
+                self.supports_vision and isinstance(content, list)
+                and all(isinstance(part, dict) and part.get("type") in {"text", "image_url"} for part in content)
+            ):
+                raise ValueError("Message content must be text or supported vision content.")
             normalized.append({"role": item["role"], "content": content})
 
         payload = json.dumps({"model": self.model, "messages": normalized}).encode("utf-8")
@@ -84,7 +89,7 @@ class OpenAICompatibleProvider:
                     })
                 # Redact credentials and any echoed conversation text.
                 for sensitive in [self._api_key, system_prompt] + [
-                    item["content"] for item in messages
+                    item["content"] for item in messages if isinstance(item.get("content"), str)
                 ]:
                     if sensitive:
                         detail = detail.replace(sensitive, "[redacted]")
