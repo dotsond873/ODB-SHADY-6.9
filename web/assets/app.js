@@ -72,6 +72,8 @@ function showSession(active) {
     loadMemories();
     loadModels();
   } else {
+    selectedAttachments = [];
+    renderAttachments();
     memoryList.replaceChildren();
     taskPanel.classList.remove("show");
     currentTask = null;
