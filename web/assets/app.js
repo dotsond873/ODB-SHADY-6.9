@@ -7,6 +7,11 @@ const chatCompose = document.getElementById("chat-compose");
 const chatLog = document.getElementById("chat-log");
 const connectButton = document.getElementById("connect");
 const sendButton = document.getElementById("send");
+const attachmentTools = document.getElementById("attachment-tools");
+const attachmentInput = document.getElementById("chat-attachments");
+const cameraInput = document.getElementById("chat-camera");
+const attachmentList = document.getElementById("attachment-list");
+let selectedAttachments = [];
 const authRow = document.getElementById("auth-row");
 const codeField = document.getElementById("access-token");
 const mode = document.getElementById("mode");
@@ -195,7 +200,12 @@ document.getElementById("clear-mask").addEventListener("click", () => { if (!bus
 
 function updateSend() {
   const editing = mode.value === "edit" && !!loadedPhoto;
-  sendButton.disabled = busy || (mode.value === "edit" && (!loadedPhoto || (selective.checked && !painted)));
+  const message = document.getElementById("chat-message").value.trim();
+  const hasChatInput = !!message || selectedAttachments.length > 0;
+  sendButton.disabled = busy || (mode.value === "chat" && !hasChatInput) || (mode.value === "edit" && (!loadedPhoto || (selective.checked && !painted)));
+  attachmentTools.hidden = mode.value !== "chat";
+  attachmentInput.disabled = cameraInput.disabled = busy;
+  document.getElementById("attach-files").disabled = document.getElementById("attach-camera").disabled = busy;
   maskTools.hidden = !editing;
   maskEditor.hidden = !editing || !selective.checked;
   preview.hidden = !editing || selective.checked;
@@ -212,10 +222,86 @@ mode.addEventListener("change", () => {
   };
   document.getElementById("chat-message").placeholder = labels[mode.value];
   sendButton.textContent = {chat: "Send", create: "Create picture", edit: "Edit photo", code: "Plan it"}[mode.value];
+  attachmentTools.hidden = mode.value !== "chat";
+  attachmentList.hidden = mode.value !== "chat";
   updateSend();
   if (mode.value === "edit") chatStatus.textContent = loadedPhoto ? "Photo ready to edit." : "Choose a photo to edit.";
   else if (mode.value === "code") chatStatus.textContent = "Describe a small script. Shady plans it, you approve each step.";
   else if (signedIn) chatStatus.textContent = "Connected. Shady is listening.";
+});
+
+const CHAT_FILE_TYPES = {
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+  ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".txt": "text/plain", ".md": "text/markdown", ".csv": "text/csv"
+};
+
+function renderAttachments() {
+  attachmentList.replaceChildren();
+  selectedAttachments.forEach((file, index) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+    if (file.type.startsWith("image/")) {
+      const thumb = document.createElement("img");
+      thumb.alt = "";
+      thumb.src = URL.createObjectURL(file);
+      thumb.style.cssText = "width:34px;height:34px;object-fit:cover;border-radius:4px";
+      chip.append(thumb);
+    }
+    const name = document.createElement("span");
+    name.textContent = file.name + " (" + (file.size / 1024 / 1024).toFixed(1) + " MB)";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    remove.addEventListener("click", () => {
+      selectedAttachments.splice(index, 1);
+      renderAttachments();
+      updateSend();
+    });
+    chip.append(name, remove);
+    attachmentList.append(chip);
+  });
+}
+
+function addSelectedFiles(files) {
+  const incoming = [...files];
+  if (selectedAttachments.length + incoming.length > 4) {
+    chatStatus.textContent = "Choose no more than 4 files at a time.";
+    return;
+  }
+  let total = selectedAttachments.reduce((sum, file) => sum + file.size, 0);
+  for (const file of incoming) {
+    const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
+    const mime = file.type || CHAT_FILE_TYPES[ext];
+    if (!mime || !Object.values(CHAT_FILE_TYPES).includes(mime)) {
+      chatStatus.textContent = file.name + ": that file type is not supported.";
+      return;
+    }
+    if (!file.size || file.size > 6 * 1024 * 1024 || total + file.size > 24 * 1024 * 1024) {
+      chatStatus.textContent = file.name + ": files must be 6 MB each and 24 MB total or less.";
+      return;
+    }
+    if (!selectedAttachments.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) {
+      selectedAttachments.push(new File([file], file.name, {type: mime, lastModified: file.lastModified}));
+      total += file.size;
+    }
+  }
+  renderAttachments();
+  updateSend();
+  if (incoming.length) chatStatus.textContent = selectedAttachments.length + " file(s) ready to send with your message.";
+}
+
+document.getElementById("attach-files").addEventListener("click", () => attachmentInput.click());
+document.getElementById("attach-camera").addEventListener("click", () => cameraInput.click());
+attachmentInput.addEventListener("change", () => {
+  addSelectedFiles(attachmentInput.files);
+  attachmentInput.value = "";
+});
+cameraInput.addEventListener("change", () => {
+  addSelectedFiles(cameraInput.files);
+  cameraInput.value = "";
 });
 
 async function readPhoto(file) {
@@ -353,7 +439,7 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
   event.preventDefault();
   const field = document.getElementById("chat-message");
   const message = field.value.trim();
-  if (!message || !signedIn || sendButton.disabled) return;
+  if ((!message && !(mode.value === "chat" && selectedAttachments.length)) || !signedIn || sendButton.disabled) return;
   const action = mode.value;
   if (action === "edit" && !loadedPhoto) {
     chatStatus.textContent = "Choose a JPEG, PNG or WebP photo up to 10 MB.";
@@ -372,6 +458,13 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
     const payload = action === "chat"
       ? { message, session_id: sessionId, preferred_model: modelSelect.value }
       : { prompt: message };
+    if (action === "chat" && selectedAttachments.length) {
+      payload.attachments = await Promise.all(selectedAttachments.map(async file => ({
+        name: file.name,
+        type: file.type || CHAT_FILE_TYPES["." + file.name.split(".").pop().toLowerCase()],
+        data: await readPhoto(file)
+      })));
+    }
     if (action === "edit") {
       payload.photo = loadedPhoto;
       if (selective.checked) {
@@ -401,8 +494,10 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
       if (response.status === 401) showSession(false);
       throw new Error(data?.error || "The " + (action === "chat" ? "message" : "picture request") + " could not be completed.");
     }
-    addBubble("user", message);
+    addBubble("user", message + (action === "chat" && selectedAttachments.length ? "\n[Attached: " + selectedAttachments.map(file => file.name).join(", ") + "]" : ""));
     if (action === "chat") {
+      selectedAttachments = [];
+      renderAttachments();
       addBubble("assistant", data.reply);
     } else {
       if (!data?.image || typeof data.image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(data.image)) {
