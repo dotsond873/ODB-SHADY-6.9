@@ -19,6 +19,7 @@ ALLOWED_TYPES = ALLOWED_TEXT | {
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "image/jpeg",
     "image/png",
     "image/webp",
@@ -106,6 +107,20 @@ def _xlsx_text(raw: bytes, label: str) -> str:
         raise AttachmentError(f"{label} is not a readable Excel workbook.") from None
 
 
+def _pptx_text(raw: bytes, label: str) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            slide_names = sorted(name for name in archive.namelist() if name.startswith("ppt/slides/slide") and name.endswith(".xml"))
+            chunks = []
+            for name in slide_names[:50]:
+                if archive.getinfo(name).file_size > 2 * 1024 * 1024:
+                    continue
+                root = ElementTree.fromstring(archive.read(name))
+                chunks.extend(node.text or "" for node in root.iter() if node.tag.endswith("}t"))
+        return "\\n".join(chunks)[:MAX_TEXT_PER_FILE]
+    except Exception:
+        raise AttachmentError(f"{label} is not a readable PowerPoint presentation.") from None
+
 def prepare_attachments(items: object) -> tuple[list[dict], list[str]]:
     """Return provider content parts and safe file labels; never persist raw bytes."""
     if items is None:
@@ -153,6 +168,10 @@ def prepare_attachments(items: object) -> tuple[list[dict], list[str]]:
             if not raw.startswith(b"PK"):
                 raise AttachmentError(f"{name} is not a valid Excel workbook.")
             extracted = _xlsx_text(raw, name)
+        elif mime == "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+            if not raw.startswith(b"PK"):
+                raise AttachmentError(f"{name} is not a valid PowerPoint presentation.")
+            extracted = _pptx_text(raw, name)
         elif mime == "text/csv":
             extracted = _text(raw, name)
             try:
