@@ -43,7 +43,7 @@ class ModelRouter:
         return answer
 
     def complete_with_provider(
-        self, *, system_prompt: str, messages: list[dict[str, str]], preferred: str | None = None
+        self, *, system_prompt: str, messages: list[dict[str, Any]], preferred: str | None = None
     ) -> tuple[str, str]:
         """Return the answer and the provider that actually completed it."""
         has_images = any(
