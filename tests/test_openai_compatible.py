@@ -76,3 +76,36 @@ def test_environment_factory_builds_router_without_network():
     }, transport=lambda *args: b'{"choices":[{"message":{"content":"ready"}}]}')
     assert router.available_models == ["groq"]
     assert router.complete(system_prompt="system", messages=[]) == "ready"
+
+def test_vision_provider_sends_image_content_parts():
+    captured = {}
+
+    def transport(url, headers, body, timeout):
+        captured.update(json.loads(body))
+        return b'{"choices":[{"message":{"content":"I can see the photo."}}]}'
+
+    provider = OpenAICompatibleProvider(
+        name="gemini", model="gemini-2.5-flash", api_key="secret",
+        supports_vision=True, transport=transport,
+    )
+    messages = [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "Describe this"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+        ],
+    }]
+    assert provider.complete(system_prompt="system", messages=messages) == "I can see the photo."
+    assert captured["messages"][1]["content"] == messages[0]["content"]
+
+
+def test_text_provider_rejects_image_content_parts():
+    provider = OpenAICompatibleProvider(
+        name="text", model="text-model", api_key="secret",
+        transport=lambda *args: b'{"choices":[{"message":{"content":"ok"}}]}',
+    )
+    with pytest.raises(ValueError, match="supported vision"):
+        provider.complete(system_prompt="system", messages=[{
+            "role": "user",
+            "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}}],
+        }])
