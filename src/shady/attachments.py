@@ -73,9 +73,18 @@ def _pdf_text(raw: bytes, label: str) -> str:
         raise AttachmentError(f"Shady could not read {label}. Try a text-based, unlocked PDF.") from None
 
 
+def _check_zip_size(raw: bytes, label: str) -> None:
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        entries = archive.infolist()
+        if len(entries) > 2000 or sum(entry.file_size for entry in entries) > 32 * 1024 * 1024:
+            raise AttachmentError(f"{label} expands beyond the safe document limit.")
+
 def _docx_text(raw: bytes, label: str) -> str:
     try:
+        _check_zip_size(raw, label)
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            if archive.getinfo("word/document.xml").file_size > 4 * 1024 * 1024:
+                raise AttachmentError(f"{label} contains an oversized document body.")
             xml = archive.read("word/document.xml")
         root = ElementTree.fromstring(xml)
         words = [node.text or "" for node in root.iter() if node.tag.endswith("}t")]
@@ -86,6 +95,7 @@ def _docx_text(raw: bytes, label: str) -> str:
 
 def _xlsx_text(raw: bytes, label: str) -> str:
     try:
+        _check_zip_size(raw, label)
         from openpyxl import load_workbook
         book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
         lines = []
@@ -109,6 +119,7 @@ def _xlsx_text(raw: bytes, label: str) -> str:
 
 def _pptx_text(raw: bytes, label: str) -> str:
     try:
+        _check_zip_size(raw, label)
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             slide_names = sorted(name for name in archive.namelist() if name.startswith("ppt/slides/slide") and name.endswith(".xml"))
             chunks = []
