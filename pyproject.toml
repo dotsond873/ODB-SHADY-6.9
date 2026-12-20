@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "An independent, modular personal AI assistant."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["requests>=2.32,<3"]
+dependencies = ["requests>=2.32,<3", "pypdf>=5,<7", "openpyxl>=3.1,<4"]
 
 [project.optional-dependencies]
 # Pillow is only needed for the optional Local Dream image backend.

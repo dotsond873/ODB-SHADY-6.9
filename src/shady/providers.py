@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Protocol, Sequence
+from typing import Any, Protocol, Sequence
 
 
 class ModelProvider(Protocol):
@@ -11,7 +11,7 @@ class ModelProvider(Protocol):
 
     name: str
 
-    def complete(self, *, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, *, system_prompt: str, messages: list[dict[str, Any]]) -> str:
         ...
 
 
@@ -36,17 +36,26 @@ class ModelRouter:
         self,
         *,
         system_prompt: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         preferred: str | None = None,
     ) -> str:
         answer, _ = self.complete_with_provider(system_prompt=system_prompt, messages=messages, preferred=preferred)
         return answer
 
     def complete_with_provider(
-        self, *, system_prompt: str, messages: list[dict[str, str]], preferred: str | None = None
+        self, *, system_prompt: str, messages: list[dict[str, Any]], preferred: str | None = None
     ) -> tuple[str, str]:
         """Return the answer and the provider that actually completed it."""
+        has_images = any(
+            isinstance(item.get("content"), list)
+            and any(isinstance(part, dict) and part.get("type") == "image_url" for part in item["content"])
+            for item in messages
+        )
         ordered = list(self.providers)
+        if has_images:
+            ordered = [provider for provider in ordered if getattr(provider, "supports_vision", False)]
+            if not ordered:
+                raise RuntimeError("Image understanding is not configured. Add a vision-capable provider such as Gemini.")
         if preferred:
             selected = [provider for provider in ordered if provider.name == preferred]
             if not selected:

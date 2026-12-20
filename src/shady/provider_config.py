@@ -42,6 +42,7 @@ def build_router_from_env(
             base_url="https://generativelanguage.googleapis.com/v1beta/openai",
             timeout=timeout,
             transport=transport,
+            supports_vision=True,
         ))
     if api_key:
         provider = OpenAICompatibleProvider(

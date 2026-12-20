@@ -92,6 +92,12 @@
       background:linear-gradient(145deg,#34444a,#1a282e 58%,#10191e);
       border-color:#63777d;
     }
+    .attachment-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .attachment-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .attachment-chip { display:flex; align-items:center; gap:8px; max-width:100%; padding:6px 9px; border:1px solid #64777d; border-radius:7px; background:#111c21; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .attachment-chip button { border:0; background:transparent; color:#f0c3c3; font-size:16px; padding:0 3px; }
+    .attachment-tools button { min-height:38px; }
+    .attachment-tools input { display:none; }
     .picture-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; }
     .picture-tools select { color:var(--ink); background:var(--gunmetal); padding:9px; border-radius:6px; }
     .picture-tools input { max-width:100%; }
@@ -195,8 +201,16 @@
             </div>
           </div>
         </div>
+        <div class="attachment-tools" id="attachment-tools">
+          <button type="button" class="share" id="attach-files" aria-label="Attach photos or documents">📎 Attach files</button>
+          <button type="button" class="share" id="attach-camera" aria-label="Take a photo">📷 Camera</button>
+          <input id="chat-attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/markdown,text/csv,.txt,.md,.csv,.pdf,.docx,.xlsx,.pptx" multiple>
+          <input id="chat-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+        </div>
+        <div class="attachment-list" id="attachment-list" aria-live="polite"></div>
+        <p class="chat-help">Up to 4 files; 6 MB each, 24 MB total. Photos need a vision-capable model. PDFs, Word, Excel, PowerPoint, CSV and text files are read as text.</p>
         <form class="chat-row" id="chat-form">
-          <input id="chat-message" type="text" maxlength="6000" autocomplete="off" placeholder="Ask Shady something..." aria-label="Message to Shady" required>
+          <input id="chat-message" type="text" maxlength="6000" autocomplete="off" placeholder="Ask Shady something..." aria-label="Message to Shady">
           <button id="send" type="submit">Send</button>
         </form>
         <section class="task-panel" id="task-panel" aria-label="Code plan">

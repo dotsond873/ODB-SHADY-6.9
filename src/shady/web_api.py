@@ -10,6 +10,7 @@ import uuid
 from typing import Any
 
 from .approvals import ApprovalStore
+from .attachments import AttachmentError, prepare_attachments
 from .audit import AuditLog
 from .code_tools import build_code_registry
 from .conversation import ConversationService
@@ -108,15 +109,32 @@ class ShadyAPI:
         if not isinstance(payload, dict):
             return 400, {"error": "Request body must be a JSON object."}
 
-        message = payload.get("message")
+        message = payload.get("message", "")
+        if not isinstance(message, str):
+            return 400, {"error": "Message must be text."}
+        try:
+            content_parts, attachment_names = prepare_attachments(payload.get("attachments"))
+        except AttachmentError as exc:
+            return 400, {"error": str(exc)}
+        if not message.strip() and not attachment_names:
+            return 400, {"error": "Enter a message or attach a file first."}
+        if len(message) > self.MAX_MESSAGE_CHARS:
+            return 413, {"error": f"Message is too long (maximum {self.MAX_MESSAGE_CHARS} characters)."}
+        if not message.strip():
+            message = "Please inspect and explain the attached file(s)."
+        has_images = any(part.get("type") == "image_url" for part in content_parts)
+        if has_images:
+            vision_providers = [provider for provider in self.router.providers if getattr(provider, "supports_vision", False)]
+            if not vision_providers:
+                return 503, {"error": "Photo understanding is not configured. Add a vision-capable provider such as Gemini to Shady's private environment settings."}
+            preferred_image_model = payload.get("preferred_model")
+            if preferred_image_model:
+                selected = next((provider for provider in self.router.providers if provider.name == preferred_image_model), None)
+                if selected is not None and not getattr(selected, "supports_vision", False):
+                    return 400, {"error": "The selected model cannot inspect photos. Choose Auto or Gemini."}
+
         session_id = payload.get("session_id")
         preferred = payload.get("preferred_model")
-        if not isinstance(message, str) or not message.strip():
-            return 400, {"error": "Enter a message first."}
-        if len(message) > self.MAX_MESSAGE_CHARS:
-            return 413, {
-                "error": f"Message is too long (maximum {self.MAX_MESSAGE_CHARS} characters)."
-            }
         if not isinstance(session_id, str):
             return 400, {"error": "A valid session ID is required."}
         try:
@@ -127,18 +145,16 @@ class ShadyAPI:
         if invalid:
             return 400, invalid
 
-        service = ConversationService(
-            self.router, self.memory, session_id=session_id
-        )
+        service = ConversationService(self.router, self.memory, session_id=session_id)
         try:
-            answer, provider = service.reply_with_provider(message, preferred_model=preferred or None)
+            answer, provider = service.reply_with_provider(
+                message, preferred_model=preferred or None,
+                content_parts=content_parts, attachment_names=attachment_names,
+            )
         except Exception as exc:
-            # Provider exceptions can contain implementation details. Keep the
-            # public response generic; the local log records the failure type.
             logger.warning("chat request failed: %s", type(exc).__name__)
             return 502, {"error": "Shady could not reach a working model. Try again shortly."}
         return 200, {"reply": answer, "session_id": session_id, "provider": provider}
-
     @staticmethod
     def _memory_payload(memory: Memory) -> dict[str, Any]:
         return {

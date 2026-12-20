@@ -202,3 +202,57 @@ def test_code_task_requires_the_owner_token(tmp_path):
     assert api.create_task("wrong", {"request": "write a file"})[0] == 401
     assert api.run_task_step("wrong", {"task_id": "x"})[0] == 401
     assert api.list_tasks("wrong")[0] == 401
+
+def test_chat_extracts_documents_without_persisting_document_contents(tmp_path):
+    import base64
+
+    api = make_api(tmp_path)
+    session_id = str(uuid.uuid4())
+    payload = {
+        "message": "Summarize this file",
+        "session_id": session_id,
+        "attachments": [{
+            "name": "inventory.txt",
+            "type": "text/plain",
+            "data": base64.b64encode(b"Secret inventory details").decode("ascii"),
+        }],
+    }
+    status, result = api.chat("a" * 40, payload)
+    assert status == 200
+    assert "Secret inventory details" in result["reply"]
+    history = api.memory.recent_messages(session_id)
+    assert "inventory.txt" in history[0].content
+    assert "Secret inventory details" not in history[0].content
+
+
+def test_chat_rejects_images_when_no_vision_provider_is_configured(tmp_path):
+    import base64
+
+    api = make_api(tmp_path)
+    status, result = api.chat("a" * 40, {
+        "message": "What is in this picture?",
+        "session_id": str(uuid.uuid4()),
+        "attachments": [{
+            "name": "photo.png",
+            "type": "image/png",
+            "data": base64.b64encode(b"\x89PNG\r\n\x1a\nimage").decode("ascii"),
+        }],
+    })
+    assert status == 503
+    assert "vision-capable" in result["error"]
+
+
+def test_chat_accepts_attachment_without_a_text_message(tmp_path):
+    import base64
+
+    api = make_api(tmp_path)
+    status, result = api.chat("a" * 40, {
+        "session_id": str(uuid.uuid4()),
+        "attachments": [{
+            "name": "notes.txt",
+            "type": "text/plain",
+            "data": base64.b64encode(b"Read this").decode("ascii"),
+        }],
+    })
+    assert status == 200
+    assert "Read this" in result["reply"]

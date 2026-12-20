@@ -52,3 +52,33 @@ def test_router_reports_all_provider_failures():
     ])
     with pytest.raises(RuntimeError, match="All configured"):
         router.complete(system_prompt="system", messages=[])
+
+def test_router_uses_only_vision_capable_provider_for_images():
+    class VisionProvider(StubProvider):
+        supports_vision = True
+
+    text_only = StubProvider("text", result="wrong provider")
+    vision = VisionProvider("vision", result="photo understood")
+    router = ModelRouter([text_only, vision])
+    messages = [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "Describe this"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+        ],
+    }]
+    answer, provider = router.complete_with_provider(system_prompt="system", messages=messages)
+    assert answer == "photo understood"
+    assert provider == "vision"
+    assert text_only.calls == 0
+    assert vision.calls == 1
+
+
+def test_router_rejects_images_without_vision_provider():
+    router = ModelRouter([StubProvider("text", result="text only")])
+    messages = [{
+        "role": "user",
+        "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}}],
+    }]
+    with pytest.raises(RuntimeError, match="vision-capable"):
+        router.complete(system_prompt="system", messages=messages)
