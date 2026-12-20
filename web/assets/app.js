@@ -277,7 +277,7 @@ function addSelectedFiles(files) {
   let total = selectedAttachments.reduce((sum, file) => sum + file.size, 0);
   for (const file of incoming) {
     const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
-    const mime = file.type || CHAT_FILE_TYPES[ext];
+    const mime = Object.values(CHAT_FILE_TYPES).includes(file.type) ? file.type : CHAT_FILE_TYPES[ext];
     if (!mime || !Object.values(CHAT_FILE_TYPES).includes(mime)) {
       chatStatus.textContent = file.name + ": that file type is not supported.";
       return;
@@ -296,6 +296,7 @@ function addSelectedFiles(files) {
   if (incoming.length) chatStatus.textContent = selectedAttachments.length + " file(s) ready to send with your message.";
 }
 
+document.getElementById("chat-message").addEventListener("input", updateSend);
 document.getElementById("attach-files").addEventListener("click", () => attachmentInput.click());
 document.getElementById("attach-camera").addEventListener("click", () => cameraInput.click());
 attachmentInput.addEventListener("change", () => {
