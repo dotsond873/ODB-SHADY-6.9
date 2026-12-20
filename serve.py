@@ -27,11 +27,12 @@ WEB_ROOT = (ROOT / "web").resolve()
 # 6000-character rule rather than rejecting valid non-English text with a
 # misleading "body too large" error.
 MAX_BODY = 65_536
+CHAT_BODY_LIMIT = 36 * 1024 * 1024
 PICTURE_BODY_LIMIT = 65_536
 MEMORY_BODY_LIMIT = 8_192
 
 POST_BODY_LIMITS = {
-    "/api/chat": MAX_BODY,
+    "/api/chat": CHAT_BODY_LIMIT,
     "/api/images/create": PICTURE_BODY_LIMIT,
     "/api/images/edit": EDIT_BODY_LIMIT,
     "/api/memories": MEMORY_BODY_LIMIT,
