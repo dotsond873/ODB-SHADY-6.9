@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Callable
+from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -49,7 +49,7 @@ class OpenAICompatibleProvider:
         self.timeout = timeout
         self._transport = transport or _urllib_transport
 
-    def complete(self, *, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, *, system_prompt: str, messages: list[dict[str, Any]]) -> str:
         if not isinstance(system_prompt, str) or not system_prompt.strip():
             raise ValueError("System prompt cannot be empty.")
         normalized: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
