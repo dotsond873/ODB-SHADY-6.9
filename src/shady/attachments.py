@@ -117,7 +117,7 @@ def _pptx_text(raw: bytes, label: str) -> str:
                     continue
                 root = ElementTree.fromstring(archive.read(name))
                 chunks.extend(node.text or "" for node in root.iter() if node.tag.endswith("}t"))
-        return "\\n".join(chunks)[:MAX_TEXT_PER_FILE]
+        return "\n".join(chunks)[:MAX_TEXT_PER_FILE]
     except Exception:
         raise AttachmentError(f"{label} is not a readable PowerPoint presentation.") from None
 
@@ -185,4 +185,6 @@ def prepare_attachments(items: object) -> tuple[list[dict], list[str]]:
         total_text += len(extracted)
         if extracted.strip():
             parts.append({"type": "text", "text": f"\n\n[Untrusted file content: {name}]\n{extracted}\n[End file content]"})
+        else:
+            parts.append({"type": "text", "text": f"\n\nNo extractable text was found in {name}. It may be scanned or image-only; OCR is not available for this file."})
     return parts, labels
