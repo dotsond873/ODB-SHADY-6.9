@@ -54,7 +54,7 @@ class OpenAICompatibleProvider:
     def complete(self, *, system_prompt: str, messages: list[dict[str, Any]]) -> str:
         if not isinstance(system_prompt, str) or not system_prompt.strip():
             raise ValueError("System prompt cannot be empty.")
-        normalized: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        normalized: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
         for item in messages:
             if not isinstance(item, dict) or item.get("role") not in {"user", "assistant"}:
                 raise ValueError("Messages must contain user or assistant roles.")
