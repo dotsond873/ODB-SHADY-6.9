@@ -9,6 +9,9 @@ ODB SHADY 6.9 is an independent, modular personal AI assistant project by Dotson
 - Provider-neutral model adapter contract
 - Multi-provider routing with preferred-model selection and ordered fallback
 - Local SQLite memory and session-scoped conversation history
+- Authenticated chat attachments for photos, PDFs, Word, Excel, CSV, Markdown, and text files
+- Transient file processing with size/type validation; raw attachment bytes are not stored in chat history
+- Vision-aware routing to a configured image-capable provider
 - Relevant-memory retrieval for conversations
 - Allowlisted tool registry with argument validation
 - Risk-classified tool execution
@@ -57,7 +60,7 @@ Start the server with:
 python serve.py
 ```
 
-Open the server address in a browser. The landing page's Enter button opens the chat panel. The owner enters the access code once; it is exchanged for a signed, HttpOnly, seven-day session cookie scoped to the same origin, so the code itself is not kept in the page. Over plain HTTP (local development only) the cookie is sent without the `Secure` flag and without the `__Host-` prefix, which browsers refuse on insecure origins. The API validates the token, session UUID, message size, and configured model before calling Shady. The health endpoint does not reveal credentials.
+Open the server address in a browser. The landing page's Enter button opens the chat panel. The owner enters the access code once; it is exchanged for a signed, HttpOnly, seven-day session cookie scoped to the same origin, so the code itself is not kept in the page. Over plain HTTP (local development only) the cookie is sent without the `Secure` flag and without the `__Host-` prefix, which browsers refuse on insecure origins. The API validates the token, session UUID, message size, attachments, and configured model before calling Shady. The chat composer supports up to four files (6 MB each, 24 MB total): JPEG/PNG/WebP photos, text-based PDFs, DOCX, XLSX, CSV, Markdown, and UTF-8 text. Photos require the optional vision-capable Gemini provider; document text is extracted server-side. Scanned PDFs without a text layer are not OCR'd. Raw file bytes are sent to the selected model provider for the request but are not written to SQLite or application logs; only filenames are retained in conversation history. The health endpoint does not reveal credentials.
 
 Do not deploy the service publicly until all three required secrets are configured in the host's private environment settings and HTTPS is enabled. The access code is a single-owner shared secret, not a multi-user account system. Rotate it immediately if exposed. Model usage can incur charges.
 
@@ -97,6 +100,8 @@ Set these private environment variables in the deployment/runtime environment:
 - `SHADY_MODEL` — required model identifier supported by your endpoint
 - `SHADY_API_BASE_URL` — optional; defaults to `https://api.openai.com/v1`
 - `SHADY_PROVIDER_NAME` — optional display name; defaults to `primary`
+- `GEMINI_API_KEY` — optional vision-capable provider key; Gemini is used for photo understanding when configured
+- `GEMINI_MODEL` — optional Gemini model; defaults to `gemini-2.5-flash`
 - `SHADY_TIMEOUT_SECONDS` — optional request timeout; defaults to 45
 
 Copy `.env.example` as a reference only. The application does not automatically load a local `.env` file. Configure secrets in your shell or hosting platform's private environment settings. Never commit a real API key.
