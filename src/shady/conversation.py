@@ -1,7 +1,8 @@
 """Conversation orchestration with bounded history and optional saved memories."""
 from __future__ import annotations
 
-from uuid import uuid4\nfrom typing import Any
+from uuid import uuid4
+from typing import Any
 
 from .identity import build_system_prompt
 from .memory import MemoryStore
@@ -77,7 +78,7 @@ class ConversationService:
         )
         stored_prompt = prompt
         if attachment_names:
-            stored_prompt += "\\n[Attached files: " + ", ".join(attachment_names) + "]"
+            stored_prompt += "\n[Attached files: " + ", ".join(attachment_names) + "]"
         self.memory.add_message(self.session_id, "user", stored_prompt)
         self.memory.add_message(self.session_id, "assistant", answer)
         return answer, provider
