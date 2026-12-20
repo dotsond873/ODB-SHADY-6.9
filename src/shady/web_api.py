@@ -122,9 +122,16 @@ class ShadyAPI:
             return 413, {"error": f"Message is too long (maximum {self.MAX_MESSAGE_CHARS} characters)."}
         if not message.strip():
             message = "Please inspect and explain the attached file(s)."
-        if any(part.get("type") == "image_url" for part in content_parts):
-            if not any(getattr(provider, "supports_vision", False) for provider in self.router.providers):
+        has_images = any(part.get("type") == "image_url" for part in content_parts)
+        if has_images:
+            vision_providers = [provider for provider in self.router.providers if getattr(provider, "supports_vision", False)]
+            if not vision_providers:
                 return 503, {"error": "Photo understanding is not configured. Add a vision-capable provider such as Gemini to Shady's private environment settings."}
+            preferred_image_model = payload.get("preferred_model")
+            if preferred_image_model:
+                selected = next((provider for provider in self.router.providers if provider.name == preferred_image_model), None)
+                if selected is not None and not getattr(selected, "supports_vision", False):
+                    return 400, {"error": "The selected model cannot inspect photos. Choose Auto or Gemini."}
 
         session_id = payload.get("session_id")
         preferred = payload.get("preferred_model")
