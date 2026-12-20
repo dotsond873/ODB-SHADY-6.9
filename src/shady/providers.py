@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Protocol, Sequence
+from typing import Any, Protocol, Sequence
 
 
 class ModelProvider(Protocol):
@@ -11,7 +11,7 @@ class ModelProvider(Protocol):
 
     name: str
 
-    def complete(self, *, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, *, system_prompt: str, messages: list[dict[str, Any]]) -> str:
         ...
 
 
