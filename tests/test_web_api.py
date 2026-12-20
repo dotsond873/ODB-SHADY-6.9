@@ -235,7 +235,7 @@ def test_chat_rejects_images_when_no_vision_provider_is_configured(tmp_path):
         "attachments": [{
             "name": "photo.png",
             "type": "image/png",
-            "data": base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nimage").decode("ascii"),
+            "data": base64.b64encode(b"\x89PNG\r\n\x1a\nimage").decode("ascii"),
         }],
     })
     assert status == 503
