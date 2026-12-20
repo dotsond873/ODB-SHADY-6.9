@@ -9,7 +9,7 @@ import time
 import uuid
 from typing import Any
 
-from .approvals import ApprovalStore
+from .approvals import ApprovalStore\nfrom .attachments import AttachmentError, IMAGE_TYPES, prepare_attachments
 from .audit import AuditLog
 from .code_tools import build_code_registry
 from .conversation import ConversationService
@@ -131,7 +131,10 @@ class ShadyAPI:
             self.router, self.memory, session_id=session_id
         )
         try:
-            answer, provider = service.reply_with_provider(message, preferred_model=preferred or None)
+            answer, provider = service.reply_with_provider(
+                message, preferred_model=preferred or None,
+                content_parts=content_parts, attachment_names=attachment_names,
+            )
         except Exception as exc:
             # Provider exceptions can contain implementation details. Keep the
             # public response generic; the local log records the failure type.
