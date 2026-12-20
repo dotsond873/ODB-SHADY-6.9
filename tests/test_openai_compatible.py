@@ -109,3 +109,11 @@ def test_text_provider_rejects_image_content_parts():
             "role": "user",
             "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}}],
         }])
+
+def test_environment_factory_marks_gemini_as_vision_capable():
+    router = build_router_from_env({
+        "GEMINI_API_KEY": "gemini-secret",
+        "GEMINI_MODEL": "gemini-2.5-flash",
+    }, transport=lambda *args: b'{"choices":[{"message":{"content":"ready"}}]}')
+    assert router.available_models == ["gemini"]
+    assert router.providers[0].supports_vision is True
