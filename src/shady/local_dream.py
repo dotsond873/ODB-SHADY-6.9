@@ -21,10 +21,10 @@ def _negative_prompt(prompt, supplied=None):
     if isinstance(supplied, str) and supplied.strip():
         terms.extend([supplied.strip()[:1000]])
     import re
-    for match in re.finditer(r"\\b(?:no|without|exclude|excluding|avoid)\\s+([^.;!?]+)", prompt, re.IGNORECASE):
+    for match in re.finditer(r"\b(?:no|without|exclude|excluding|avoid)\s+([^.;!?]+)", prompt, re.IGNORECASE):
         clause = match.group(1)
-        for term in re.split(r",|\\band\\b|\\bor\\b", clause, flags=re.IGNORECASE):
-            term = re.sub(r"^\\s*(?:any|the)\\s+", "", term).strip(" ,")
+        for term in re.split(r",|\band\b|\bor\b", clause, flags=re.IGNORECASE):
+            term = re.sub(r"^\s*(?:any|the)\s+", "", term).strip(" ,")
             if term and len(term) <= 100:
                 terms.append(term)
     # Keep order while removing duplicate terms.
