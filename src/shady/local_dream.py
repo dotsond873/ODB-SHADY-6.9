@@ -15,6 +15,23 @@ _lock = threading.Lock()
 logger = logging.getLogger("shady.local_dream")
 
 
+def _negative_prompt(prompt, supplied=None):
+    """Collect explicit exclusions without inventing restrictions for the scene."""
+    terms = []
+    if isinstance(supplied, str) and supplied.strip():
+        terms.extend([supplied.strip()[:1000]])
+    import re
+    for match in re.finditer(r"\\b(?:no|without|exclude|excluding|avoid)\\s+([^.;!?]+)", prompt, re.IGNORECASE):
+        clause = match.group(1)
+        for term in re.split(r",|\\band\\b|\\bor\\b", clause, flags=re.IGNORECASE):
+            term = re.sub(r"^\\s*(?:any|the)\\s+", "", term).strip(" ,")
+            if term and len(term) <= 100:
+                terms.append(term)
+    # Keep order while removing duplicate terms.
+    unique = list(dict.fromkeys(terms))
+    return ", ".join(unique)[:1000]
+
+
 def picture(payload, *, edit):
     from .images import photo_file
     prompt = payload.get("prompt") if isinstance(payload, dict) else None
@@ -27,6 +44,9 @@ def picture(payload, *, edit):
     except (KeyError, ValueError):
         return 503, {"error": "Configure the private Local Dream host."}
     fields = {"prompt": prompt.strip(), "steps": 20, "cfg": 7, "size": 512, "scheduler": "dpm"}
+    negative_prompt = _negative_prompt(prompt.strip(), payload.get("negative_prompt"))
+    if negative_prompt:
+        fields["negative_prompt"] = negative_prompt
     original = mask = None
     if edit:
         try:
