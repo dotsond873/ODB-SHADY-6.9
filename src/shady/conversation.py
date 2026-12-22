@@ -1,12 +1,35 @@
 """Conversation orchestration with bounded history and optional saved memories."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from uuid import uuid4
 from typing import Any
 
 from .identity import build_system_prompt
 from .memory import MemoryStore
 from .providers import ModelRouter
+
+
+def _current_time_context(now: datetime | None = None) -> str:
+    """Build a fresh, authoritative UTC clock context for each model request."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    return (
+        "\n\nCURRENT DATE AND TIME — AUTHORITATIVE RUNTIME CLOCK\n"
+        f"Current UTC date: {current.strftime('%A, %B %d, %Y')} "
+        f"({current.date().isoformat()}).\n"
+        f"Current UTC time: {current.strftime('%H:%M:%S')} UTC.\n"
+        "Use this runtime clock as the source of truth for what is today, what is past, "
+        "and what is upcoming. Do not substitute a date from training data, memory, "
+        "conversation history, or guesswork. Compare event dates against this clock "
+        "before describing an event as upcoming or completed. If an event date is "
+        "before the current date, say it has already passed. If you cannot verify a "
+        "time-sensitive fact beyond the clock context, say so plainly rather than "
+        "inventing an answer. The user's local calendar date may differ from UTC near "
+        "midnight; do not claim a local timezone unless it is known."
+    )
 
 
 class ConversationService:
@@ -44,7 +67,7 @@ class ConversationService:
             self.session_id, limit=self.history_limit
         )
         memories = self.memory.search_memories(prompt, limit=5)
-        system_prompt = build_system_prompt()
+        system_prompt = build_system_prompt() + _current_time_context()
         if memories:
             memory_text = "\n".join(f"- {item.content}" for item in memories)
             system_prompt += (
