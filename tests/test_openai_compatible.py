@@ -117,3 +117,14 @@ def test_environment_factory_marks_gemini_as_vision_capable():
     }, transport=lambda *args: b'{"choices":[{"message":{"content":"ready"}}]}')
     assert router.available_models == ["gemini"]
     assert router.providers[0].supports_vision is True
+
+
+def test_environment_factory_adds_optional_openai_provider():
+    router = build_router_from_env({
+        "OPENAI_API_KEY": "openai-secret",
+        "OPENAI_MODEL": "gpt-4.1-mini",
+    }, transport=lambda *args: b'{"choices":[{"message":{"content":"ready"}}]}')
+    assert router.available_models == ["openai"]
+    assert router.providers[0].model == "gpt-4.1-mini"
+    assert router.providers[0].base_url == "https://api.openai.com/v1"
+    assert router.providers[0].supports_vision is True
