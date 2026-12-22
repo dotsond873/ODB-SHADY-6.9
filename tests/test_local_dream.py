@@ -21,6 +21,29 @@ def test_local_dream_stream(monkeypatch):
         assert session.trust_env is False
 
 
+
+def test_explicit_exclusions_become_negative_prompt(monkeypatch):
+    from shady.local_dream import _negative_prompt
+
+    prompt = "A green apple orchard, no people, animals, or buildings; clear blue sky without clouds."
+    assert _negative_prompt(prompt) == "people, animals, buildings, clouds"
+
+
+def test_negative_prompt_is_sent_to_local_dream(monkeypatch):
+    monkeypatch.setenv("LOCAL_DREAM_HOST", "100.64.0.1")
+    event = {"type": "complete", "width": 1, "height": 1, "channels": 3,
+             "image": base64.b64encode(b"abc").decode()}
+    with patch("shady.local_dream.requests.Session") as factory:
+        response = factory.return_value.__enter__.return_value.post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [b"data: " + json.dumps(event).encode()]
+        status, _ = picture(
+            {"prompt": "A green apple orchard, no people, animals, or buildings; clear blue sky without clouds."},
+            edit=False,
+        )
+        assert status == 200
+        fields = factory.return_value.__enter__.return_value.post.call_args.kwargs["json"]
+        assert fields["negative_prompt"] == "people, animals, buildings, clouds"
+
 def test_reject_public_host(monkeypatch):
     monkeypatch.setenv("LOCAL_DREAM_HOST", "8.8.8.8")
     assert picture({"prompt": "cat"}, edit=False)[0] == 503
