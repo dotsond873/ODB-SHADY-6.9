@@ -105,3 +105,52 @@ def test_keyless_mode_uses_tavily_documented_access_header():
     assert client.search("a factual question") == []
     assert captured["headers"]["X-Tavily-Access-Mode"] == "keyless"
     assert "Authorization" not in captured["headers"]
+
+
+def test_research_context_includes_source_metadata_and_verification_standards():
+    source = ResearchSource(
+        "Official league record",
+        "https://www.pgatour.com/stats",
+        "Player A has 82 wins.",
+        score=0.91,
+        published_date="2026-12-20",
+    )
+    context = format_research_context([source])
+    assert "domain: www.pgatour.com" not in context
+    assert "domain: pgatour.com" in context
+    assert "search relevance score: 0.910 (not an authority rating)" in context
+    assert "published date: 2026-12-20" in context
+    assert "primary authority" in context
+    assert "different organization/domain" in context
+    assert "do not invent, alter, or imply that a URL was checked" in context
+
+
+def test_conversation_adds_strict_source_verification_rules(tmp_path):
+    class Researcher:
+        def search(self, query):
+            return [
+                ResearchSource("Official record", "https://league.example/stats", "Record is 82."),
+                ResearchSource("Independent report", "https://news.example/report", "Record is 82."),
+            ]
+
+    class InspectProvider:
+        name = "inspect"
+
+        def __init__(self):
+            self.prompt = ""
+
+        def complete(self, *, system_prompt, messages):
+            self.prompt = system_prompt
+            return "Answer."
+
+    provider = InspectProvider()
+    service = ConversationService(
+        ModelRouter([provider]),
+        MemoryStore(tmp_path / "source-rules.sqlite3"),
+        researcher=Researcher(),
+    )
+    service.reply("Who holds the record for most PGA Tour wins?")
+    assert "Source quality outranks search position" in provider.prompt
+    assert "genuinely independent organization/domain" in provider.prompt
+    assert "Never fabricate a URL" in provider.prompt
+    assert "retain his irreverent voice" in provider.prompt
