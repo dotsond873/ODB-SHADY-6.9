@@ -8,6 +8,9 @@ const chatLog = document.getElementById("chat-log");
 const connectButton = document.getElementById("connect");
 const sendButton = document.getElementById("send");
 const attachmentTools = document.getElementById("attachment-tools");
+const paperclip = document.getElementById("paperclip");
+const actionMenu = document.getElementById("action-menu");
+const actionSettings = document.getElementById("action-settings");
 const attachmentInput = document.getElementById("chat-attachments");
 const cameraInput = document.getElementById("chat-camera");
 const attachmentList = document.getElementById("attachment-list");
@@ -205,9 +208,9 @@ function updateSend() {
   const message = document.getElementById("chat-message").value.trim();
   const hasChatInput = !!message || selectedAttachments.length > 0;
   sendButton.disabled = busy || (mode.value === "chat" && !hasChatInput) || (mode.value === "edit" && (!loadedPhoto || (selective.checked && !painted)));
-  attachmentTools.hidden = mode.value !== "chat";
+  attachmentTools.hidden = true;
   attachmentInput.disabled = cameraInput.disabled = busy;
-  document.getElementById("attach-files").disabled = document.getElementById("attach-camera").disabled = busy;
+  photo.disabled = busy;
   maskTools.hidden = !editing;
   maskEditor.hidden = !editing || !selective.checked;
   preview.hidden = !editing || selective.checked;
@@ -224,12 +227,62 @@ mode.addEventListener("change", () => {
   };
   document.getElementById("chat-message").placeholder = labels[mode.value];
   sendButton.textContent = {chat: "Send", create: "Create picture", edit: "Edit photo", code: "Plan it"}[mode.value];
-  attachmentTools.hidden = mode.value !== "chat";
+  attachmentTools.hidden = true;
   attachmentList.hidden = mode.value !== "chat";
   updateSend();
   if (mode.value === "edit") chatStatus.textContent = loadedPhoto ? "Photo ready to edit." : "Choose a photo to edit.";
   else if (mode.value === "code") chatStatus.textContent = "Describe a small script. Shady plans it, you approve each step.";
   else if (signedIn) chatStatus.textContent = "Connected. Shady is listening.";
+});
+
+function closeActionMenu() {
+  actionMenu.hidden = true;
+  actionSettings.hidden = true;
+  paperclip.setAttribute("aria-expanded", "false");
+}
+paperclip.addEventListener("click", () => {
+  const opening = actionMenu.hidden && actionSettings.hidden;
+  actionMenu.hidden = !opening;
+  actionSettings.hidden = true;
+  paperclip.setAttribute("aria-expanded", String(opening));
+});
+actionMenu.addEventListener("click", event => {
+  const button = event.target.closest("[data-action]");
+  if (!button || busy) return;
+  const action = button.dataset.action;
+  closeActionMenu();
+  if (action === "upload-files") {
+    mode.value = "chat";
+    mode.dispatchEvent(new Event("change"));
+    attachmentInput.click();
+  } else if (action === "camera") {
+    mode.value = "chat";
+    mode.dispatchEvent(new Event("change"));
+    cameraInput.click();
+  } else if (action === "create-image" || action === "edit-image" || action === "code") {
+    mode.value = action === "create-image" ? "create" : action === "edit-image" ? "edit" : "code";
+    mode.dispatchEvent(new Event("change"));
+    if (action === "edit-image") photo.click();
+    document.getElementById("chat-message").focus();
+  } else if (action === "settings") {
+    actionMenu.hidden = true;
+    actionSettings.hidden = false;
+    paperclip.setAttribute("aria-expanded", "true");
+  } else if (action === "create-video") {
+    chatStatus.textContent = "Video creation is not connected to this Shady build yet.";
+  }
+});
+actionSettings.addEventListener("click", event => {
+  if (event.target.closest("#new-chat,#logout")) closeActionMenu();
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".action-menu-wrap") && event.target !== paperclip) closeActionMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeActionMenu();
+    paperclip.focus();
+  }
 });
 
 const CHAT_FILE_TYPES = {
@@ -297,8 +350,7 @@ function addSelectedFiles(files) {
 }
 
 document.getElementById("chat-message").addEventListener("input", updateSend);
-document.getElementById("attach-files").addEventListener("click", () => attachmentInput.click());
-document.getElementById("attach-camera").addEventListener("click", () => cameraInput.click());
+
 attachmentInput.addEventListener("change", () => {
   addSelectedFiles(attachmentInput.files);
   attachmentInput.value = "";
