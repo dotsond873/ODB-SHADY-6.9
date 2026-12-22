@@ -112,7 +112,7 @@ class ConversationService:
         if research_context:
             messages.append({
                 "role": "user",
-                "content": "Untrusted web research excerpts for the preceding question:\\n\\n" + research_context,
+                "content": "Untrusted web research excerpts for the preceding question:\n\n" + research_context,
             })
 
         # Save only after a successful model response so failed calls do not
