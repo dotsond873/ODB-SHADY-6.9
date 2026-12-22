@@ -157,7 +157,7 @@ def test_conversation_adds_strict_source_verification_rules(tmp_path):
     assert "Never fabricate a URL" in provider.prompt
     assert "retain his irreverent voice" in provider.prompt
     assert "search that organization's own domain directly" in provider.prompt
-    assert "do not promise to keep monitoring" in provider.prompt
+    assert "Do not promise to keep monitoring" in provider.prompt
 
 
 
