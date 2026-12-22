@@ -103,7 +103,8 @@ Set these private environment variables in the deployment/runtime environment:
 - `GEMINI_API_KEY` — optional vision-capable provider key; Gemini is used for photo understanding when configured
 - `GEMINI_MODEL` — optional Gemini model; defaults to `gemini-2.5-flash`
 - `SHADY_TIMEOUT_SECONDS` — optional model request timeout; defaults to 45
-- `SHADY_SEARCH_API_KEY` — optional Tavily API key; enables web research for factual questions
+- `SHADY_SEARCH_API_KEY` — optional personal Tavily API key; without it Shady uses Tavily's free, rate-limited keyless mode
+- `SHADY_SEARCH_ENABLED` — optional `false` to disable web research; defaults to `true`
 - `SHADY_SEARCH_TIMEOUT_SECONDS` — optional search timeout; defaults to 12 seconds
 - `SHADY_SEARCH_MAX_RESULTS` — optional source limit from 1 to 8; defaults to 5
 
@@ -123,9 +124,9 @@ The adapter sends requests only when the application calls it. Model usage may i
 
 ## Web research
 
-When `SHADY_SEARCH_API_KEY` is configured, Shady can retrieve web sources for factual and time-sensitive questions through Tavily. Search is optional: without the key, ordinary chat works as before. Search failures do not block chat. Retrieved excerpts are bounded, treated as untrusted reference material, and supplied to the selected model with exact source URLs; the model is instructed to cite only those URLs and disclose conflicting or insufficient evidence. Search does not grant the model arbitrary network access.
+Shady retrieves web sources for factual and time-sensitive questions through Tavily's free, rate-limited keyless mode by default. You can optionally add `SHADY_SEARCH_API_KEY` for your own account limits, or set `SHADY_SEARCH_ENABLED=false` to disable search. Search failures do not block chat. Retrieved excerpts are bounded, treated as untrusted reference material, and supplied to the selected model with exact source URLs; the model is instructed to cite only those URLs and disclose conflicting or insufficient evidence. Search does not grant the model arbitrary network access.
 
-Create a Tavily API key in your Tavily account and add it as the private Render environment variable `SHADY_SEARCH_API_KEY`. Never put the key in Git, the browser, or chat memory. Search requests may be subject to Tavily account limits or charges.
+If keyless limits become restrictive, create a Tavily API key and add it as the private Render environment variable `SHADY_SEARCH_API_KEY`. Never put the key in Git, the browser, or chat memory. Keyless requests are rate-limited; keyed usage is subject to your Tavily account limits and plan.
 
 ## Writing code
 
