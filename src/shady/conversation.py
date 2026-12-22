@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 from typing import Any
 
 from .identity import build_system_prompt
 from .memory import MemoryStore
 from .providers import ModelRouter
+from .research import build_researcher_from_env, format_research_context, should_research
 
 
 def _current_time_context(now: datetime | None = None) -> str:
@@ -42,6 +44,7 @@ class ConversationService:
         *,
         session_id: str | None = None,
         history_limit: int = 16,
+        researcher: Any | None = None,
     ) -> None:
         if history_limit < 1:
             raise ValueError("history_limit must be at least 1.")
@@ -49,6 +52,7 @@ class ConversationService:
         self.memory = memory
         self.session_id = session_id or str(uuid4())
         self.history_limit = history_limit
+        self.researcher = researcher if researcher is not None else build_researcher_from_env()
 
     def reply(self, message: str, *, preferred_model: str | None = None) -> str:
         answer, _ = self.reply_with_provider(message, preferred_model=preferred_model)
@@ -68,6 +72,15 @@ class ConversationService:
         )
         memories = self.memory.search_memories(prompt, limit=5)
         system_prompt = build_system_prompt() + _current_time_context()
+        # Search only factual questions; a failed search must never take chat offline.
+        if self.researcher is not None and not content_parts and should_research(prompt):
+            try:
+                sources = self.researcher.search(prompt)
+                research_context = format_research_context(sources)
+                if research_context:
+                    system_prompt += "\\n\\n" + research_context
+            except Exception as exc:
+                logging.warning("Shady web research unavailable: %s", type(exc).__name__)
         if memories:
             memory_text = "\n".join(f"- {item.content}" for item in memories)
             system_prompt += (
