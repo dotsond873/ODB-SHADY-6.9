@@ -123,6 +123,8 @@ def test_research_context_includes_source_metadata_and_verification_standards():
     assert "primary authority" in context
     assert "different organization/domain" in context
     assert "do not invent, alter, or imply that a URL was checked" in context
+    assert "discovery lane: general (not a source-quality verdict)" in context
+    assert "evidence supplied: search excerpt" in context
 
 
 def test_conversation_adds_strict_source_verification_rules(tmp_path):
@@ -154,6 +156,8 @@ def test_conversation_adds_strict_source_verification_rules(tmp_path):
     assert "genuinely independent organization/domain" in provider.prompt
     assert "Never fabricate a URL" in provider.prompt
     assert "retain his irreverent voice" in provider.prompt
+    assert "search that organization's own domain directly" in provider.prompt
+    assert "do not promise to keep monitoring" in provider.prompt
 
 
 
