@@ -32,13 +32,11 @@ class TavilyResearch:
     def __init__(
         self,
         *,
-        api_key: str,
+        api_key: str = "",
         timeout: float = 12.0,
         max_results: int = 5,
         transport: Transport | None = None,
     ) -> None:
-        if not api_key.strip():
-            raise ValueError("Tavily API key is required.")
         if timeout <= 0:
             raise ValueError("Search timeout must be greater than zero.")
         if not 1 <= max_results <= 8:
@@ -61,11 +59,14 @@ class TavilyResearch:
             "include_raw_content": False,
         }).encode("utf-8")
         headers = {
-            "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
             "User-Agent": "ODB-SHADY/6.9",
         }
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        else:
+            headers["X-Tavily-Access-Mode"] = "keyless"
         try:
             raw = self._transport(
                 "https://api.tavily.com/search", headers, payload, self.timeout
@@ -98,11 +99,12 @@ class TavilyResearch:
 
 
 def build_researcher_from_env(environ: dict[str, str] | None = None) -> TavilyResearch | None:
-    """Return a researcher only when SHADY_SEARCH_API_KEY is configured."""
+    """Enable Tavily keyless search by default, or use an optional personal API key."""
     env = os.environ if environ is None else environ
-    key = env.get("SHADY_SEARCH_API_KEY", "").strip()
-    if not key:
+    enabled = env.get("SHADY_SEARCH_ENABLED", "true").strip().lower()
+    if enabled in {"0", "false", "no", "off"}:
         return None
+    key = env.get("SHADY_SEARCH_API_KEY", "").strip()
     try:
         timeout = float(env.get("SHADY_SEARCH_TIMEOUT_SECONDS", "12"))
         max_results = int(env.get("SHADY_SEARCH_MAX_RESULTS", "5"))
