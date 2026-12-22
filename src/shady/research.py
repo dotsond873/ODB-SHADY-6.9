@@ -15,17 +15,17 @@ Transport = Callable[[str, dict[str, str], bytes, float], bytes]
 
 
 _PRIMARY_DOMAIN_RULES = (
-    (re.compile(r"\\bfifa\\b|\\bworld cup\\b", re.IGNORECASE), ("fifa.com",)),
-    (re.compile(r"\\bpga\\s*tour\\b", re.IGNORECASE), ("pgatour.com",)),
-    (re.compile(r"\\bnfl\\b", re.IGNORECASE), ("nfl.com",)),
-    (re.compile(r"\\bnba\\b", re.IGNORECASE), ("nba.com",)),
-    (re.compile(r"\\bmlb\\b|\\bmajor league baseball\\b", re.IGNORECASE), ("mlb.com",)),
-    (re.compile(r"\\bnhl\\b", re.IGNORECASE), ("nhl.com",)),
-    (re.compile(r"\\bolympics?\\b|\\bolympic games\\b", re.IGNORECASE), ("olympics.com",)),
-    (re.compile(r"\\bformula\\s*1\\b|\\bf1\\b", re.IGNORECASE), ("formula1.com",)),
-    (re.compile(r"\\bnoaa\\b", re.IGNORECASE), ("noaa.gov",)),
-    (re.compile(r"\\bnasa\\b", re.IGNORECASE), ("nasa.gov",)),
-    (re.compile(r"\\bcensus bureau\\b|\\bus population\\b", re.IGNORECASE), ("census.gov",)),
+    (re.compile(r"\bfifa\\b|\\bworld cup\\b", re.IGNORECASE), ("fifa.com",)),
+    (re.compile(r"\bpga\s*tour\\b", re.IGNORECASE), ("pgatour.com",)),
+    (re.compile(r"\bnfl\\b", re.IGNORECASE), ("nfl.com",)),
+    (re.compile(r"\bnba\\b", re.IGNORECASE), ("nba.com",)),
+    (re.compile(r"\bmlb\\b|\\bmajor league baseball\\b", re.IGNORECASE), ("mlb.com",)),
+    (re.compile(r"\bnhl\\b", re.IGNORECASE), ("nhl.com",)),
+    (re.compile(r"\bolympics?\\b|\\bolympic games\\b", re.IGNORECASE), ("olympics.com",)),
+    (re.compile(r"\bformula\s*1\\b|\\bf1\\b", re.IGNORECASE), ("formula1.com",)),
+    (re.compile(r"\bnoaa\\b", re.IGNORECASE), ("noaa.gov",)),
+    (re.compile(r"\bnasa\\b", re.IGNORECASE), ("nasa.gov",)),
+    (re.compile(r"\bcensus bureau\\b|\\bus population\\b", re.IGNORECASE), ("census.gov",)),
 )
 
 
@@ -127,7 +127,8 @@ class TavilyResearch:
             parsed = urlsplit(url)
             if parsed.scheme not in {"https", "http"} or not parsed.hostname:
                 continue
-            evidence = raw_content.strip() if isinstance(raw_content, str) and raw_content.strip() else excerpt
+            has_raw_content = isinstance(raw_content, str) and bool(raw_content.strip())
+            evidence = raw_content.strip() if has_raw_content else excerpt
             raw_score = item.get("score")
             try:
                 score = float(raw_score) if raw_score is not None else None
@@ -141,7 +142,7 @@ class TavilyResearch:
                 score=score,
                 published_date=published_date.strip()[:40] if isinstance(published_date, str) else "",
                 discovery_lane=lane,
-                content_kind="page text" if evidence is not excerpt else "search excerpt",
+                content_kind="page text" if has_raw_content else "search excerpt",
             ))
         return sources
 
