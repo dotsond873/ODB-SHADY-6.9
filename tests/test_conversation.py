@@ -1,4 +1,6 @@
-from shady.conversation import ConversationService
+from datetime import datetime, timezone
+
+from shady.conversation import ConversationService, _current_time_context
 from shady.memory import MemoryStore
 from shady.providers import ModelRouter
 
@@ -8,6 +10,7 @@ class EchoProvider:
 
     def complete(self, *, system_prompt, messages):
         assert "ODB SHADY 6.9" in system_prompt
+        assert "CURRENT DATE AND TIME — AUTHORITATIVE RUNTIME CLOCK" in system_prompt
         return "Shady received: " + messages[-1]["content"]
 
 
@@ -69,3 +72,13 @@ def test_failed_provider_does_not_save_half_exchange(tmp_path):
         raise AssertionError("Expected provider failure")
 
     assert store.recent_messages("failed-session") == []
+
+
+def test_current_time_context_uses_supplied_utc_clock():
+    fixed_now = datetime(2026, 1, 2, 12, 34, 56, tzinfo=timezone.utc)
+
+    context = _current_time_context(fixed_now)
+
+    assert "Friday, January 02, 2026 (2026-01-02)" in context
+    assert "12:34:56 UTC" in context
+    assert "Do not substitute a date from training data" in context
