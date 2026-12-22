@@ -92,3 +92,16 @@ def test_conversation_includes_research_and_continues_if_search_fails(tmp_path):
     assert fallback_service.reply("Who won the 2026 championship?") == "Answer."
     assert "WEB RESEARCH RESULTS" not in fallback_provider.prompt
     assert len(fallback_provider.messages) == 1
+
+
+def test_keyless_mode_uses_tavily_documented_access_header():
+    captured = {}
+
+    def transport(url, headers, body, timeout):
+        captured["headers"] = headers
+        return json.dumps({"results": []}).encode()
+
+    client = TavilyResearch(transport=transport)
+    assert client.search("a factual question") == []
+    assert captured["headers"]["X-Tavily-Access-Mode"] == "keyless"
+    assert "Authorization" not in captured["headers"]
