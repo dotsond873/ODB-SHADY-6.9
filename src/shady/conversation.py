@@ -78,7 +78,7 @@ class ConversationService:
                 sources = self.researcher.search(prompt)
                 research_context = format_research_context(sources)
                 if research_context:
-                    system_prompt += "\\n\\n" + research_context
+                    system_prompt += "\n\n" + research_context
             except Exception as exc:
                 logging.warning("Shady web research unavailable: %s", type(exc).__name__)
         if memories:
