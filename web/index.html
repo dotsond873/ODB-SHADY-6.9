@@ -145,6 +145,31 @@
       footer { padding:20px 24px; font-size:8px; }
       footer span:last-child { display:none; }
     }
+    /* Compact chat controls: keep the conversation and answer area dominant. */
+    .picture-tools { gap:6px; margin-top:7px; }
+    .picture-tools button,.picture-tools select,.picture-tools input { min-height:30px; padding:5px 8px; font-size:12px; }
+    .picture-tools label { font-size:11px; color:var(--muted); }
+    .attachment-tools { gap:6px; margin-top:7px; }
+    .attachment-tools button { min-height:30px; padding:5px 9px; font-size:12px; }
+    .attachment-list { gap:5px; margin-top:5px; }
+    .attachment-chip { gap:5px; padding:3px 6px; border-radius:5px; font-size:11px; }
+    .attachment-chip img { width:24px !important; height:24px !important; }
+    .attachment-chip button { min-height:22px; font-size:14px; }
+    .chat-compose > .chat-help { margin:5px 0; font-size:11px; line-height:1.3; }
+    .chat-row { gap:6px; margin-top:7px; }
+    .chat-row input { padding:9px 10px; }
+    .chat-row button { padding:8px 12px; }
+    #photo-preview { max-height:120px; }
+    @media(max-width:650px) {
+      .chat-panel { padding:14px; }
+      .picture-tools { gap:5px; }
+      .picture-tools select { max-width:100%; }
+      .auth-row,.chat-row { flex-direction:row; }
+      .chat-row input { width:0; flex:1; }
+      .chat-row button { flex:none; }
+      .attachment-tools button { min-height:28px; padding:4px 8px; }
+      .attachment-chip { max-width:100%; }
+    }
     @media(prefers-reduced-motion:reduce) { .enter { transition:none; } }
   </style>
 </head>
