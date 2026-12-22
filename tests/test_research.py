@@ -63,9 +63,11 @@ def test_conversation_includes_research_and_continues_if_search_fails(tmp_path):
 
         def __init__(self):
             self.prompt = ""
+            self.messages = []
 
         def complete(self, *, system_prompt, messages):
             self.prompt = system_prompt
+            self.messages = messages
             return "Answer."
 
     provider = InspectProvider()
@@ -76,8 +78,9 @@ def test_conversation_includes_research_and_continues_if_search_fails(tmp_path):
         researcher=Researcher(),
     )
     assert service.reply("Who won the 2026 championship?") == "Answer."
-    assert "https://example.com/source" in provider.prompt
-    assert "Verified detail." in provider.prompt
+    assert "untrusted reference material" in provider.prompt
+    assert "https://example.com/source" in provider.messages[-1]["content"]
+    assert "Verified detail." in provider.messages[-1]["content"]
 
     fallback_provider = InspectProvider()
     fallback_service = ConversationService(
@@ -88,3 +91,4 @@ def test_conversation_includes_research_and_continues_if_search_fails(tmp_path):
     )
     assert fallback_service.reply("Who won the 2026 championship?") == "Answer."
     assert "WEB RESEARCH RESULTS" not in fallback_provider.prompt
+    assert len(fallback_provider.messages) == 1
