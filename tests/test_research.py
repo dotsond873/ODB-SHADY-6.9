@@ -121,8 +121,8 @@ def test_research_context_includes_source_metadata_and_verification_standards():
     assert "search relevance score: 0.910 (not an authority rating)" in context
     assert "published date: 2026-12-20" in context
     assert "primary authority" in context
-    assert "genuinely independent organization/domain" in context
-    assert "Never fabricate a URL" in context
+    assert "different organization/domain" in context
+    assert "do not invent, alter, or imply that a URL was checked" in context
 
 
 def test_conversation_adds_strict_source_verification_rules(tmp_path):
