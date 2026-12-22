@@ -170,6 +170,39 @@
       .attachment-tools button { min-height:28px; padding:4px 8px; }
       .attachment-chip { max-width:100%; }
     }
+    .action-menu-wrap { position:relative; }
+    .action-menu { position:absolute; z-index:20; left:0; bottom:10px; width:min(360px,calc(100vw - 64px)); display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:9px; border:1px solid #819397; border-radius:10px; background:linear-gradient(145deg,#26363c,#0b1418); box-shadow:0 14px 38px rgba(0,0,0,.65); }
+    .action-menu[hidden],.action-settings[hidden] { display:none; }
+    .action-menu button { display:flex; align-items:center; gap:9px; min-width:0; padding:9px; border:1px solid #4e6268; border-radius:7px; background:#142228; color:var(--ink); text-align:left; }
+    .action-menu button > span:first-child { color:var(--mint); font-size:20px; }
+    .action-menu button strong,.action-menu button small { display:block; }
+    .action-menu button strong { font-size:11px; }
+    .action-menu button small { margin-top:3px; color:var(--muted); font-size:9px; line-height:1.25; }
+    .action-menu button:hover { border-color:var(--mint); background:#20343a; }
+    .action-settings { position:absolute; z-index:21; left:0; bottom:10px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; width:min(360px,calc(100vw - 64px)); padding:10px; border:1px solid #819397; border-radius:10px; background:#111e23; box-shadow:0 14px 38px rgba(0,0,0,.65); }
+    .action-settings label { color:var(--muted); font-size:11px; }
+    .action-settings select { min-width:0; flex:1; padding:7px; border:1px solid #64777d; border-radius:6px; background:#0b1418; color:var(--ink); }
+    .action-settings button { min-height:32px; padding:6px 9px; font-size:11px; }
+    .paperclip { flex:none; width:42px; min-width:42px; height:42px; padding:0 !important; border:1px solid #71858a !important; border-radius:8px !important; background:linear-gradient(145deg,#26383e,#101b20) !important; color:var(--mint) !important; font-size:20px; box-shadow:inset 0 1px rgba(255,255,255,.12); }
+    .paperclip[aria-expanded="true"] { border-color:var(--mint) !important; }
+    .chat-compose { position:relative; }
+    .chat-panel { padding:18px; }
+    .chat-panel h2 { margin-bottom:4px; font-size:20px; }
+    .chat-log { gap:6px; max-height:270px; margin-top:9px; padding:9px; }
+    .bubble { padding:8px 10px; font-size:13px; line-height:1.4; }
+    .chat-status { min-height:15px; margin:7px 0 0; }
+    .chat-row { gap:7px; margin-top:8px; }
+    .chat-row input { padding:10px; }
+    .chat-row button { padding:8px 12px; }
+    .attachment-list { margin-top:6px; }
+    @media(max-width:650px) {
+      .chat-panel { padding:12px; }
+      .chat-log { max-height:42vh; }
+      .paperclip { width:40px; min-width:40px; height:40px; }
+      .action-menu { width:min(340px,calc(100vw - 48px)); }
+      .action-menu button { padding:8px 6px; }
+      .chat-row { flex-direction:row; }
+    }
     @media(prefers-reduced-motion:reduce) { .enter { transition:none; } }
   </style>
 </head>
@@ -202,14 +235,26 @@
       <p class="chat-status" id="chat-status" role="status" aria-live="polite">Waiting for secure connection.</p>
       <div class="chat-compose" id="chat-compose">
         <div class="chat-log" id="chat-log" aria-live="polite"></div>
-        <div class="picture-tools">
-          <button id="logout" type="button" class="share">Sign out</button>
-          <button id="new-chat" type="button" class="share">New conversation</button>
-          <label for="model">Model</label>
-          <select id="model"><option value="">Auto</option></select>
-          <label for="mode">Mode</label>
-          <select id="mode"><option value="chat">Chat</option><option value="create">Create a picture</option><option value="edit">Edit a photo</option><option value="code">Write code</option></select>
-          <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Photo to edit (JPEG, PNG or WebP, up to 10 MB)" hidden>
+        <div class="action-menu-wrap">
+          <div class="action-menu" id="action-menu" role="menu" aria-label="Shady actions" hidden>
+            <button type="button" role="menuitem" data-action="create-image"><span>✦</span><span><strong>Generate image</strong><small>Create a picture with Shady</small></span></button>
+            <button type="button" role="menuitem" data-action="edit-image"><span>▧</span><span><strong>Edit image</strong><small>Change a photo you choose</small></span></button>
+            <button type="button" role="menuitem" data-action="upload-files"><span>▤</span><span><strong>Upload files</strong><small>Attach documents or photos</small></span></button>
+            <button type="button" role="menuitem" data-action="camera"><span>◎</span><span><strong>Take a photo</strong><small>Use your camera</small></span></button>
+            <button type="button" role="menuitem" data-action="create-video"><span>▶</span><span><strong>Create video</strong><small>Video tool connection needed</small></span></button>
+            <button type="button" role="menuitem" data-action="code"><span>⌘</span><span><strong>Code & tasks</strong><small>Plan a coding task</small></span></button>
+            <button type="button" role="menuitem" data-action="settings"><span>⚙</span><span><strong>Tools & settings</strong><small>Model and conversation controls</small></span></button>
+          </div>
+          <div class="action-settings" id="action-settings" hidden>
+            <label for="model">Model</label>
+            <select id="model"><option value="">Auto</option></select>
+            <button type="button" class="share" id="new-chat">New conversation</button>
+            <button type="button" class="share" id="logout">Sign out</button>
+          </div>
+        </div>
+        <div class="hidden-chat-controls" hidden>
+          <select id="mode" aria-label="Chat mode"><option value="chat">Chat</option><option value="create">Create a picture</option><option value="edit">Edit a photo</option><option value="code">Write code</option></select>
+          <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Photo to edit (JPEG, PNG or WebP, up to 10 MB)">
         </div>
         <img id="photo-preview" alt="Selected photo preview" hidden>
         <div id="mask-tools" hidden>
@@ -226,15 +271,14 @@
             </div>
           </div>
         </div>
-        <div class="attachment-tools" id="attachment-tools">
-          <button type="button" class="share" id="attach-files" aria-label="Attach photos or documents">📎 Attach files</button>
-          <button type="button" class="share" id="attach-camera" aria-label="Take a photo">📷 Camera</button>
+        <div class="attachment-tools" id="attachment-tools" hidden>
           <input id="chat-attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/markdown,text/csv,.txt,.md,.csv,.pdf,.docx,.xlsx,.pptx" multiple>
           <input id="chat-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
         </div>
         <div class="attachment-list" id="attachment-list" aria-live="polite"></div>
         <p class="chat-help">Up to 4 files; 6 MB each, 24 MB total. Photos need a vision-capable model. PDFs, Word, Excel, PowerPoint, CSV and text files are read as text.</p>
         <form class="chat-row" id="chat-form">
+          <button id="paperclip" class="paperclip" type="button" aria-label="Open Shady actions" aria-haspopup="menu" aria-expanded="false">📎</button>
           <input id="chat-message" type="text" maxlength="6000" autocomplete="off" placeholder="Ask Shady something..." aria-label="Message to Shady">
           <button id="send" type="submit">Send</button>
         </form>
