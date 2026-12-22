@@ -1,0 +1,90 @@
+import json
+
+from shady.conversation import ConversationService
+from shady.memory import MemoryStore
+from shady.providers import ModelRouter
+from shady.research import ResearchSource, TavilyResearch, format_research_context, should_research
+
+
+def test_tavily_search_sends_bounded_request_and_parses_sources():
+    captured = {}
+
+    def transport(url, headers, body, timeout):
+        captured.update(url=url, headers=headers, payload=json.loads(body), timeout=timeout)
+        return json.dumps({
+            "results": [
+                {"title": "Official results", "url": "https://example.com/results", "content": "The final score was 3-1."},
+                {"title": "Duplicate", "url": "https://example.com/results", "content": "Duplicate result."},
+                {"title": "Bad URL", "url": "javascript:alert(1)", "content": "Ignore this."},
+            ]
+        }).encode()
+
+    client = TavilyResearch(api_key="test-secret", max_results=4, transport=transport)
+    sources = client.search("  who won the final?  ")
+
+    assert captured["url"] == "https://api.tavily.com/search"
+    assert captured["headers"]["Authorization"] == "Bearer test-secret"
+    assert captured["payload"]["query"] == "who won the final?"
+    assert captured["payload"]["max_results"] == 4
+    assert len(sources) == 1
+    assert sources[0].title == "Official results"
+
+
+def test_search_intent_detects_current_results_and_direct_fact_questions():
+    assert should_research("Who won the 2026 NBA Finals?")
+    assert should_research("What is the latest news about the tournament?")
+    assert should_research("Who holds the record for most PGA Tour wins?")
+    assert not should_research("lololol")
+    assert not should_research("Tell me a joke.")
+
+
+def test_research_context_includes_exact_source_links():
+    context = format_research_context([
+        ResearchSource("Official results", "https://example.com/final", "Team A won 3-1.")
+    ])
+    assert "WEB RESEARCH RESULTS" in context
+    assert "[1] Official results" in context
+    assert "https://example.com/final" in context
+    assert "Team A won 3-1." in context
+
+
+def test_conversation_includes_research_and_continues_if_search_fails(tmp_path):
+    class Researcher:
+        def __init__(self, fail=False):
+            self.fail = fail
+
+        def search(self, query):
+            if self.fail:
+                raise RuntimeError("offline")
+            return [ResearchSource("Official source", "https://example.com/source", "Verified detail.")]
+
+    class InspectProvider:
+        name = "inspect"
+
+        def __init__(self):
+            self.prompt = ""
+
+        def complete(self, *, system_prompt, messages):
+            self.prompt = system_prompt
+            return "Answer."
+
+    provider = InspectProvider()
+    service = ConversationService(
+        ModelRouter([provider]),
+        MemoryStore(tmp_path / "research.sqlite3"),
+        session_id="research-session",
+        researcher=Researcher(),
+    )
+    assert service.reply("Who won the 2026 championship?") == "Answer."
+    assert "https://example.com/source" in provider.prompt
+    assert "Verified detail." in provider.prompt
+
+    fallback_provider = InspectProvider()
+    fallback_service = ConversationService(
+        ModelRouter([fallback_provider]),
+        MemoryStore(tmp_path / "fallback.sqlite3"),
+        session_id="fallback-session",
+        researcher=Researcher(fail=True),
+    )
+    assert fallback_service.reply("Who won the 2026 championship?") == "Answer."
+    assert "WEB RESEARCH RESULTS" not in fallback_provider.prompt
