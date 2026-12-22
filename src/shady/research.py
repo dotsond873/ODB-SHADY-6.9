@@ -15,17 +15,17 @@ Transport = Callable[[str, dict[str, str], bytes, float], bytes]
 
 
 _PRIMARY_DOMAIN_RULES = (
-    (re.compile(r"\bfifa\\b|\\bworld cup\\b", re.IGNORECASE), ("fifa.com",)),
-    (re.compile(r"\bpga\s*tour\\b", re.IGNORECASE), ("pgatour.com",)),
-    (re.compile(r"\bnfl\\b", re.IGNORECASE), ("nfl.com",)),
-    (re.compile(r"\bnba\\b", re.IGNORECASE), ("nba.com",)),
-    (re.compile(r"\bmlb\\b|\\bmajor league baseball\\b", re.IGNORECASE), ("mlb.com",)),
-    (re.compile(r"\bnhl\\b", re.IGNORECASE), ("nhl.com",)),
-    (re.compile(r"\bolympics?\\b|\\bolympic games\\b", re.IGNORECASE), ("olympics.com",)),
-    (re.compile(r"\bformula\s*1\\b|\\bf1\\b", re.IGNORECASE), ("formula1.com",)),
-    (re.compile(r"\bnoaa\\b", re.IGNORECASE), ("noaa.gov",)),
-    (re.compile(r"\bnasa\\b", re.IGNORECASE), ("nasa.gov",)),
-    (re.compile(r"\bcensus bureau\\b|\\bus population\\b", re.IGNORECASE), ("census.gov",)),
+    (re.compile(r"\bfifa\b|\bworld cup\b", re.IGNORECASE), ("fifa.com",)),
+    (re.compile(r"\bpga\s*tour\b", re.IGNORECASE), ("pgatour.com",)),
+    (re.compile(r"\bnfl\b", re.IGNORECASE), ("nfl.com",)),
+    (re.compile(r"\bnba\b", re.IGNORECASE), ("nba.com",)),
+    (re.compile(r"\bmlb\b|\bmajor league baseball\b", re.IGNORECASE), ("mlb.com",)),
+    (re.compile(r"\bnhl\b", re.IGNORECASE), ("nhl.com",)),
+    (re.compile(r"\bolympics?\b|\bolympic games\b", re.IGNORECASE), ("olympics.com",)),
+    (re.compile(r"\bformula\s*1\b|\bf1\b", re.IGNORECASE), ("formula1.com",)),
+    (re.compile(r"\bnoaa\b", re.IGNORECASE), ("noaa.gov",)),
+    (re.compile(r"\bnasa\b", re.IGNORECASE), ("nasa.gov",)),
+    (re.compile(r"\bcensus bureau\b|\bus population\b", re.IGNORECASE), ("census.gov",)),
 )
 
 
