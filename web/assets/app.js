@@ -90,10 +90,22 @@ async function loadModels() {
     if (!response.ok) return;
     const data = await response.json();
     const chosen = modelSelect.value;
-    modelSelect.replaceChildren(new Option("Auto", ""));
-    for (const name of data.models) modelSelect.append(new Option(name, name));
-    if ([...modelSelect.options].some(option => option.value === chosen)) {
+    const configured = new Set(data.models);
+    modelSelect.replaceChildren(new Option("Auto (configured providers)", ""));
+    const labels = { gemini: "Gemini", groq: "Groq", openai: "OpenAI" };
+    for (const name of ["gemini", "groq", "openai"]) {
+      const ready = configured.has(name);
+      const option = new Option(labels[name] + (ready ? " — ready" : " — not configured"), name);
+      option.disabled = !ready;
+      modelSelect.append(option);
+    }
+    for (const name of data.models) {
+      if (!labels[name]) modelSelect.append(new Option(name + " — ready", name));
+    }
+    if ([...modelSelect.options].some(option => option.value === chosen && !option.disabled)) {
       modelSelect.value = chosen;
+    } else {
+      modelSelect.value = "";
     }
   } catch {
     // Auto stays selected if the list cannot be loaded.

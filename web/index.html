@@ -246,8 +246,8 @@
             <button type="button" role="menuitem" data-action="settings"><span>⚙</span><span><strong>Tools & settings</strong><small>Model and conversation controls</small></span></button>
           </div>
           <div class="action-settings" id="action-settings" hidden>
-            <label for="model">Model</label>
-            <select id="model"><option value="">Auto</option></select>
+            <label for="model">AI provider</label>
+            <select id="model" aria-label="Choose AI provider"><option value="">Auto (configured providers)</option><option value="gemini" disabled>Gemini — not configured</option><option value="groq" disabled>Groq — not configured</option><option value="openai" disabled>OpenAI — not configured</option></select>
             <button type="button" class="share" id="new-chat">New conversation</button>
             <button type="button" class="share" id="logout">Sign out</button>
           </div>

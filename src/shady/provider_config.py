@@ -14,18 +14,18 @@ def build_router_from_env(
     *,
     transport: Transport | None = None,
 ) -> ModelRouter:
-    """Build the ordered provider chain: Gemini first when configured, then Groq.
+    """Build the ordered provider chain: Gemini, OpenAI, then Groq when configured.
 
-    Defaults target Groq Cloud. Required: SHADY_API_KEY and SHADY_MODEL, or
-    GEMINI_API_KEY on its own. Optional: SHADY_API_BASE_URL,
-    SHADY_PROVIDER_NAME, SHADY_TIMEOUT_SECONDS, GEMINI_MODEL.
+    Configure GEMINI_API_KEY, OPENAI_API_KEY, and/or SHADY_API_KEY.
+    SHADY_API_KEY defaults to the Groq-compatible endpoint.
     """
     env = os.environ if environ is None else environ
     api_key = env.get("SHADY_API_KEY", "").strip()
     model = env.get("SHADY_MODEL", "openai/gpt-oss-120b").strip()
     gemini_key = env.get("GEMINI_API_KEY", "").strip()
-    if not api_key and not gemini_key:
-        raise ValueError("Set SHADY_API_KEY in the runtime environment.")
+    openai_key = env.get("OPENAI_API_KEY", "").strip()
+    if not api_key and not gemini_key and not openai_key:
+        raise ValueError("Set at least one provider key: GEMINI_API_KEY, OPENAI_API_KEY, or SHADY_API_KEY.")
     if not model:
         raise ValueError("Set SHADY_MODEL in the runtime environment.")
     try:
@@ -40,6 +40,16 @@ def build_router_from_env(
             model=env.get("GEMINI_MODEL", "gemini-2.5-flash").strip(),
             api_key=gemini_key,
             base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+            timeout=timeout,
+            transport=transport,
+            supports_vision=True,
+        ))
+    if openai_key:
+        providers.append(OpenAICompatibleProvider(
+            name="openai",
+            model=env.get("OPENAI_MODEL", "gpt-4.1-mini").strip(),
+            api_key=openai_key,
+            base_url=env.get("OPENAI_API_BASE_URL", "https://api.openai.com/v1").strip(),
             timeout=timeout,
             transport=transport,
             supports_vision=True,
