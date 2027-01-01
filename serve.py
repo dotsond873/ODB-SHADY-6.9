@@ -295,7 +295,7 @@ def make_handler(api: ShadyAPI):
                 status, response = handler(supplied, payload)
             else:
                 status, response = make_picture(
-                    payload, edit=path == "/api/images/edit"
+                    payload, edit=path == "/api/images/edit", router=api.router
                 )
             self._json(status, response)
 

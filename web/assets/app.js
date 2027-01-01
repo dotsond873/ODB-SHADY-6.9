@@ -540,7 +540,7 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
     }
     const payload = action === "chat"
       ? { message, session_id: sessionId, preferred_model: modelSelect.value }
-      : { prompt: message };
+      : { prompt: message, preferred_model: modelSelect.value };
     if (action === "chat" && selectedAttachments.length) {
       payload.attachments = await Promise.all(selectedAttachments.map(async file => ({
         name: file.name,
