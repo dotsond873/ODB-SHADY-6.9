@@ -26,7 +26,8 @@ def test_plan_picture_returns_prompt_without_generating(monkeypatch):
     )
 
     assert status == 200
-    assert "Four green apples in a bowl." in result["prompt"]
+    assert result["prompt"] == "Four whole green apples inside one bowl."
+    assert "Four green apples in a bowl." not in result["prompt"]
     assert result["negative_prompt"] == "extra fruit, people"
     assert router.calls == 1
 
