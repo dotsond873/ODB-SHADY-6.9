@@ -70,9 +70,14 @@ def gemini_picture(payload, *, edit, key):
     return 502, {"error": "Gemini could not deliver a picture. Try again shortly."}
 
 
-def make_picture(payload, *, edit):
+def make_picture(payload, *, edit, router=None):
     if os.getenv("SHADY_IMAGE_PROVIDER", "").strip().lower() == "local_dream":
+        from .image_brain import plan_image_prompt
         from .local_dream import picture
+        prompt = payload.get("prompt") if isinstance(payload, dict) else None
+        if isinstance(prompt, str):
+            planned = plan_image_prompt(router, prompt, payload.get("preferred_model"))
+            payload = {**payload, "prompt": planned["prompt"], "negative_prompt": planned["negative_prompt"]}
         return picture(payload, edit=edit)
 
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
