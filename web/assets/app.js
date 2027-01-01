@@ -235,7 +235,8 @@ mode.addEventListener("change", () => {
     chat: "Ask Shady something...",
     create: "Describe your picture...",
     edit: "Describe the changes to your photo...",
-    code: "Describe the code or script to build...",\n    task: "Describe the task Shady should plan..."
+    code: "Describe the code or script to build...",
+    task: "Describe the task Shady should plan..."
   };
   document.getElementById("chat-message").placeholder = labels[mode.value];
   sendButton.textContent = {chat: "Send", create: "Create picture", edit: "Edit photo", code: "Plan code", task: "Plan task"}[mode.value];
@@ -243,7 +244,8 @@ mode.addEventListener("change", () => {
   attachmentList.hidden = mode.value !== "chat";
   updateSend();
   if (mode.value === "edit") chatStatus.textContent = loadedPhoto ? "Photo ready to edit." : "Choose a photo to edit.";
-  else if (mode.value === "code") chatStatus.textContent = "Describe the code to build. Shady plans it, you approve each step.";\n  else if (mode.value === "task") chatStatus.textContent = "Describe the task. Shady plans it, you approve each step.";
+  else if (mode.value === "code") chatStatus.textContent = "Describe the code to build. Shady plans it, you approve each step.";
+  else if (mode.value === "task") chatStatus.textContent = "Describe the task. Shady plans it, you approve each step.";
   else if (signedIn) chatStatus.textContent = "Connected. Shady is listening.";
 });
 
@@ -263,7 +265,11 @@ actionMenu.addEventListener("click", event => {
   if (!button || busy) return;
   const action = button.dataset.action;
   closeActionMenu();
-  if (action === "chat") {\n    mode.value = "chat";\n    mode.dispatchEvent(new Event("change"));\n    document.getElementById("chat-message").focus();\n  } else if (action === "upload-files") {
+  if (action === "chat") {
+    mode.value = "chat";
+    mode.dispatchEvent(new Event("change"));
+    document.getElementById("chat-message").focus();
+  } else if (action === "upload-files") {
     mode.value = "chat";
     mode.dispatchEvent(new Event("change"));
     attachmentInput.click();
@@ -516,7 +522,8 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
   const field = document.getElementById("chat-message");
   const message = field.value.trim();
   if ((!message && !(mode.value === "chat" && selectedAttachments.length)) || !signedIn || sendButton.disabled) return;
-  const selectedAction = mode.value;\n  const action = selectedAction === "chat" && selectedAttachments.length === 0 && shouldCreateImageFromChat(message) ? "create" : selectedAction;
+  const selectedAction = mode.value;
+  const action = selectedAction === "chat" && selectedAttachments.length === 0 && shouldCreateImageFromChat(message) ? "create" : selectedAction;
   if (action === "edit" && !loadedPhoto) {
     chatStatus.textContent = "Choose a JPEG, PNG or WebP photo up to 10 MB.";
     return;
