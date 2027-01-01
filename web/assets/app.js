@@ -235,15 +235,17 @@ mode.addEventListener("change", () => {
     chat: "Ask Shady something...",
     create: "Describe your picture...",
     edit: "Describe the changes to your photo...",
-    code: "Describe the code or script to build..."
+    code: "Describe the code or script to build...",
+    task: "Describe the task Shady should plan..."
   };
   document.getElementById("chat-message").placeholder = labels[mode.value];
-  sendButton.textContent = {chat: "Send", create: "Create picture", edit: "Edit photo", code: "Plan it"}[mode.value];
+  sendButton.textContent = {chat: "Send", create: "Create picture", edit: "Edit photo", code: "Plan code", task: "Plan task"}[mode.value];
   attachmentTools.hidden = true;
   attachmentList.hidden = mode.value !== "chat";
   updateSend();
   if (mode.value === "edit") chatStatus.textContent = loadedPhoto ? "Photo ready to edit." : "Choose a photo to edit.";
-  else if (mode.value === "code") chatStatus.textContent = "Describe a small script. Shady plans it, you approve each step.";
+  else if (mode.value === "code") chatStatus.textContent = "Describe the code to build. Shady plans it, you approve each step.";
+  else if (mode.value === "task") chatStatus.textContent = "Describe the task. Shady plans it, you approve each step.";
   else if (signedIn) chatStatus.textContent = "Connected. Shady is listening.";
 });
 
@@ -263,7 +265,11 @@ actionMenu.addEventListener("click", event => {
   if (!button || busy) return;
   const action = button.dataset.action;
   closeActionMenu();
-  if (action === "upload-files") {
+  if (action === "chat") {
+    mode.value = "chat";
+    mode.dispatchEvent(new Event("change"));
+    document.getElementById("chat-message").focus();
+  } else if (action === "upload-files") {
     mode.value = "chat";
     mode.dispatchEvent(new Event("change"));
     attachmentInput.click();
@@ -271,8 +277,8 @@ actionMenu.addEventListener("click", event => {
     mode.value = "chat";
     mode.dispatchEvent(new Event("change"));
     cameraInput.click();
-  } else if (action === "create-image" || action === "edit-image" || action === "code") {
-    mode.value = action === "create-image" ? "create" : action === "edit-image" ? "edit" : "code";
+  } else if (action === "create-image" || action === "edit-image" || action === "code" || action === "task") {
+    mode.value = action === "create-image" ? "create" : action === "edit-image" ? "edit" : action;
     mode.dispatchEvent(new Event("change"));
     if (action === "edit-image") photo.click();
     document.getElementById("chat-message").focus();
@@ -490,6 +496,14 @@ async function decide(kind, approvalId) {
 
 taskRun.addEventListener("click", runStep);
 
+function shouldCreateImageFromChat(message) {
+  const text = message.trim();
+  if (!/^(?:please\s+)?(?:generate|draw|paint|render|create|make)\b/i.test(text)) return false;
+  if (/\b(?:report|summary|list|plan|code|script|email|letter|document|spreadsheet|website|app|software|schedule|calculation|answer|response|explanation)\b/i.test(text)) return false;
+  return /\b(?:image|picture|photo|illustration|artwork|drawing|portrait|logo|icon|wallpaper|painting|scene|avatar)\b/i.test(text)
+    || /^(?:please\s+)?(?:generate|draw|paint|render)\s+(?:(?:me|us)\s+)?(?:(?:an?|the|one|two|three|four|five|some)\s+)?[a-z]/i.test(text);
+}
+
 async function planCode(message) {
   const bubble = addBubble("user", message);
   const status = addBubble("assistant", "Planning...");
@@ -508,7 +522,8 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
   const field = document.getElementById("chat-message");
   const message = field.value.trim();
   if ((!message && !(mode.value === "chat" && selectedAttachments.length)) || !signedIn || sendButton.disabled) return;
-  const action = mode.value;
+  const selectedAction = mode.value;
+  const action = selectedAction === "chat" && selectedAttachments.length === 0 && shouldCreateImageFromChat(message) ? "create" : selectedAction;
   if (action === "edit" && !loadedPhoto) {
     chatStatus.textContent = "Choose a JPEG, PNG or WebP photo up to 10 MB.";
     return;
@@ -516,10 +531,10 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
   busy = true;
   mode.disabled = photo.disabled = modelSelect.disabled = true;
   updateSend();
-  chatStatus.textContent = action === "chat" ? "Shady is thinking..." : action === "code" ? "Drafting a plan..." : "Working on your picture...";
+  chatStatus.textContent = action === "chat" ? "Shady is thinking..." : (action === "code" || action === "task") ? "Drafting a plan..." : "Working on your picture...";
   try {
     if (field.value.trim() === message) field.value = "";
-    if (action === "code") {
+    if (action === "code" || action === "task") {
       await planCode(message);
       return;
     }
