@@ -48,7 +48,7 @@ def plan_image_prompt(router: Any, prompt: str, preferred_model: str | None = No
         # paraphrase cannot silently discard a count or a spatial constraint.
         final_prompt = (
             planned.strip()
-            + "\\n\\nUSER'S EXACT REQUIREMENTS (preserve all of them):\\n"
+            + "\n\nUSER'S EXACT REQUIREMENTS (preserve all of them):\n"
             + original
         )
         if len(final_prompt) > 6000:
