@@ -30,6 +30,12 @@ const taskTitle = document.getElementById("task-title");
 const taskSteps = document.getElementById("task-steps");
 const taskNote = document.getElementById("task-note");
 const taskRun = document.getElementById("task-run");
+const imagePlanDialog = document.getElementById("image-plan-dialog");
+const imagePlanPrompt = document.getElementById("image-plan-prompt");
+const imagePlanNegative = document.getElementById("image-plan-negative");
+const imagePlanGenerate = document.getElementById("image-plan-generate");
+const imagePlanCancel = document.getElementById("image-plan-cancel");
+let pendingImagePlan = null;
 
 let signedIn = false;
 let busy = false;
@@ -496,6 +502,36 @@ async function decide(kind, approvalId) {
 
 taskRun.addEventListener("click", runStep);
 
+function reviewImagePlan(plan) {
+  imagePlanPrompt.value = plan.prompt || "";
+  imagePlanNegative.value = plan.negative_prompt || "";
+  imagePlanDialog.showModal();
+  return new Promise(resolve => {
+    pendingImagePlan = resolve;
+  });
+}
+
+imagePlanGenerate.addEventListener("click", () => {
+  if (!pendingImagePlan) return;
+  const resolve = pendingImagePlan;
+  pendingImagePlan = null;
+  imagePlanDialog.close();
+  resolve({ prompt: imagePlanPrompt.value.trim(), negative_prompt: imagePlanNegative.value.trim() });
+});
+
+imagePlanCancel.addEventListener("click", () => {
+  if (!pendingImagePlan) return;
+  const resolve = pendingImagePlan;
+  pendingImagePlan = null;
+  imagePlanDialog.close();
+  resolve(null);
+});
+
+imagePlanDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  imagePlanCancel.click();
+});
+
 function shouldCreateImageFromChat(message) {
   const text = message.trim();
   if (!/^(?:please\s+)?(?:generate|draw|paint|render|create|make)\b/i.test(text)) return false;
@@ -560,6 +596,22 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
         b.drawImage(maskCanvas,0,0);
         payload.mask = binary.toDataURL("image/png").split(",")[1];
       }
+    }
+    if (action === "create") {
+      chatStatus.textContent = "Rebel is preparing the image plan...";
+      const planned = await postJson("/api/images/plan", payload);
+      if (!planned.ok) throw new Error(planned.data.error || "Rebel could not prepare the image plan.");
+      const approved = await reviewImagePlan(planned.data);
+      if (!approved) {
+        field.value = message;
+        chatStatus.textContent = "Image generation cancelled. Your original request is back in the message box.";
+        return;
+      }
+      if (!approved.prompt || approved.prompt.length > 6000) throw new Error("Keep the final image prompt between 1 and 6000 characters.");
+      payload.prompt = approved.prompt;
+      payload.negative_prompt = approved.negative_prompt;
+      payload.plan_approved = true;
+      chatStatus.textContent = "Generating the approved image...";
     }
     const endpoint = action === "chat" ? "/api/chat" : "/api/images/" + action;
     const response = await fetch(endpoint, {
