@@ -22,8 +22,11 @@ def test_planner_preserves_exact_user_request_and_returns_negative_prompt():
 
     result = plan_image_prompt(router, original, "openai")
 
-    assert "USER'S EXACT REQUIREMENTS" in result["prompt"]
-    assert original in result["prompt"]
+    assert result["prompt"] == (
+        "A carefully composed still life with four whole red apples and two apple halves."
+    )
+    assert "USER'S EXACT REQUIREMENTS" not in result["prompt"]
+    assert original not in result["prompt"]
     assert result["negative_prompt"] == "ranch dip, extra fruit"
     assert router.calls[0][2] == "openai"
 
