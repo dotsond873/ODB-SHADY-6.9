@@ -490,6 +490,14 @@ async function decide(kind, approvalId) {
 
 taskRun.addEventListener("click", runStep);
 
+function shouldCreateImageFromChat(message) {
+  const text = message.trim();
+  if (!/^(?:please\\s+)?(?:generate|draw|paint|render|create|make)\\b/i.test(text)) return false;
+  if (/\\b(?:report|summary|list|plan|code|script|email|letter|document|spreadsheet|website|app|software|schedule|calculation|answer|response|explanation)\\b/i.test(text)) return false;
+  return /\\b(?:image|picture|photo|illustration|artwork|drawing|portrait|logo|icon|wallpaper|painting|scene|avatar)\\b/i.test(text)
+    || /^(?:please\\s+)?(?:generate|draw|paint|render)\\s+(?:(?:me|us)\\s+)?(?:(?:an?|the|one|two|three|four|five|some)\\s+)?[a-z]/i.test(text);
+}
+
 async function planCode(message) {
   const bubble = addBubble("user", message);
   const status = addBubble("assistant", "Planning...");
@@ -508,7 +516,7 @@ document.getElementById("chat-form").addEventListener("submit", async event => {
   const field = document.getElementById("chat-message");
   const message = field.value.trim();
   if ((!message && !(mode.value === "chat" && selectedAttachments.length)) || !signedIn || sendButton.disabled) return;
-  const action = mode.value;
+  const selectedAction = mode.value;\n  const action = selectedAction === "chat" && selectedAttachments.length === 0 && shouldCreateImageFromChat(message) ? "create" : selectedAction;
   if (action === "edit" && !loadedPhoto) {
     chatStatus.textContent = "Choose a JPEG, PNG or WebP photo up to 10 MB.";
     return;
