@@ -70,12 +70,28 @@ def gemini_picture(payload, *, edit, key):
     return 502, {"error": "Gemini could not deliver a picture. Try again shortly."}
 
 
+def plan_picture(payload, *, router=None):
+    """Prepare a visible image-generation plan without starting generation."""
+    from .image_brain import plan_image_prompt
+
+    if not isinstance(payload, dict):
+        return 400, {"error": "Enter picture instructions."}
+    prompt = payload.get("prompt")
+    if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 6000:
+        return 400, {"error": "Enter picture instructions of up to 6000 characters."}
+    if os.getenv("SHADY_IMAGE_PROVIDER", "").strip().lower() == "local_dream":
+        planned = plan_image_prompt(router, prompt, payload.get("preferred_model"))
+    else:
+        planned = {"prompt": prompt.strip(), "negative_prompt": ""}
+    return 200, planned
+
+
 def make_picture(payload, *, edit, router=None):
     if os.getenv("SHADY_IMAGE_PROVIDER", "").strip().lower() == "local_dream":
         from .image_brain import plan_image_prompt
         from .local_dream import picture
         prompt = payload.get("prompt") if isinstance(payload, dict) else None
-        if isinstance(prompt, str):
+        if isinstance(prompt, str) and payload.get("plan_approved") is not True:
             planned = plan_image_prompt(router, prompt, payload.get("preferred_model"))
             payload = {**payload, "prompt": planned["prompt"], "negative_prompt": planned["negative_prompt"]}
         return picture(payload, edit=edit)

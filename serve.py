@@ -15,7 +15,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from shady.images import EDIT_BODY_LIMIT, make_picture
+from shady.images import EDIT_BODY_LIMIT, make_picture, plan_picture
 from shady.web_api import ShadyAPI
 from shady.security import RateLimiter
 
@@ -34,6 +34,7 @@ MEMORY_BODY_LIMIT = 8_192
 POST_BODY_LIMITS = {
     "/api/chat": CHAT_BODY_LIMIT,
     "/api/images/create": PICTURE_BODY_LIMIT,
+    "/api/images/plan": PICTURE_BODY_LIMIT,
     "/api/images/edit": EDIT_BODY_LIMIT,
     "/api/memories": MEMORY_BODY_LIMIT,
     "/api/memories/delete": MEMORY_BODY_LIMIT,
@@ -280,6 +281,10 @@ def make_handler(api: ShadyAPI):
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._json(400, {"error": "Request body must be valid JSON."})
+                return
+            if path == "/api/images/plan":
+                status, response = plan_picture(payload, router=api.router)
+                self._json(status, response)
                 return
             routes = {
                 "/api/chat": api.chat,
