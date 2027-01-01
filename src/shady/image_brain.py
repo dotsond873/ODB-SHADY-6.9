@@ -44,13 +44,9 @@ def plan_image_prompt(router: Any, prompt: str, preferred_model: str | None = No
         negative = plan.get("negative_prompt", "")
         if not isinstance(planned, str) or not planned.strip() or not isinstance(negative, str):
             raise ValueError("Planner response has invalid fields")
-        # Keep the original request verbatim in the final instructions so a
-        # paraphrase cannot silently discard a count or a spatial constraint.
-        final_prompt = (
-            planned.strip()
-            + "\n\nUSER'S EXACT REQUIREMENTS (preserve all of them):\n"
-            + original
-        )
+        # Use one consolidated prompt. Appending the original request here
+        # duplicated user instructions and could confuse image models.
+        final_prompt = planned.strip()
         if len(final_prompt) > 6000:
             raise ValueError("Planned prompt is too long")
         return {"prompt": final_prompt, "negative_prompt": negative.strip()[:1000]}
