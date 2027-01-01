@@ -204,6 +204,16 @@
       .chat-row { flex-direction:row; }
     }
     @media(prefers-reduced-motion:reduce) { .enter { transition:none; } }
+    .image-plan-dialog { width:min(620px,calc(100vw - 28px)); max-height:88vh; overflow:auto; padding:20px; border:1px solid #9aabad; border-radius:12px; background:linear-gradient(145deg,#26363c,#0b1418); color:var(--ink); box-shadow:0 20px 70px #000b; }
+    .image-plan-dialog::backdrop { background:rgba(0,0,0,.78); }
+    .image-plan-dialog h3 { margin:0 0 8px; color:var(--steel); }
+    .image-plan-dialog p { color:var(--muted); font-size:13px; line-height:1.5; }
+    .image-plan-dialog label { display:block; margin:14px 0 6px; color:var(--mint); font-size:12px; font-weight:700; }
+    .image-plan-dialog textarea { width:100%; min-height:125px; padding:10px; border:1px solid #64777d; border-radius:7px; background:#071014; color:var(--ink); font:13px/1.5 Arial,sans-serif; resize:vertical; }
+    .image-plan-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:14px; }
+    .image-plan-actions button { min-height:38px; padding:8px 14px; border:1px solid #9aabad; border-radius:6px; background:linear-gradient(145deg,#e3ebeb,#829397); color:#101a1e; font-weight:800; }
+    .image-plan-actions button.secondary { background:#142228; color:var(--ink); border-color:#64777d; }
+    @media(max-width:520px) { .image-plan-dialog { padding:15px; } .image-plan-dialog textarea { min-height:110px; } }
   </style>
 </head>
 <body>
@@ -304,6 +314,18 @@
         </details>
       </div>
     </section>
+    <dialog class="image-plan-dialog" id="image-plan-dialog" aria-labelledby="image-plan-title">
+      <h3 id="image-plan-title">Review Rebel's image plan</h3>
+      <p>Check the objects, counts, colors, and placement before an image is generated. You can correct the prompt here. Nothing is sent to Local Dream until you choose Generate.</p>
+      <label for="image-plan-prompt">Final image prompt</label>
+      <textarea id="image-plan-prompt" maxlength="6000" spellcheck="true"></textarea>
+      <label for="image-plan-negative">Exclude from image (negative prompt)</label>
+      <textarea id="image-plan-negative" maxlength="1000" rows="3" spellcheck="true"></textarea>
+      <div class="image-plan-actions">
+        <button type="button" class="secondary" id="image-plan-cancel">Cancel</button>
+        <button type="button" id="image-plan-generate">Generate image</button>
+      </div>
+    </dialog>
     <footer><span>DOTSON LABS / ARTIFICIAL INTELLIGENCE</span><span>ASK. EXPLORE. CREATE.</span></footer>
   </main>
   <script src="./assets/app.js"></script>
