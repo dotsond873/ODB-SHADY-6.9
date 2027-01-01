@@ -236,13 +236,13 @@
       <div class="chat-compose" id="chat-compose">
         <div class="chat-log" id="chat-log" aria-live="polite"></div>
         <div class="action-menu-wrap">
-          <div class="action-menu" id="action-menu" role="menu" aria-label="Shady actions" hidden>
+          <div class="action-menu" id="action-menu" role="menu" aria-label="Shady actions" hidden>\n            <button type="button" role="menuitem" data-action="chat"><span>◉</span><span><strong>Chat</strong><small>Ask Shady anything</small></span></button>
             <button type="button" role="menuitem" data-action="create-image"><span>✦</span><span><strong>Generate image</strong><small>Create a picture with Shady</small></span></button>
             <button type="button" role="menuitem" data-action="edit-image"><span>▧</span><span><strong>Edit image</strong><small>Change a photo you choose</small></span></button>
             <button type="button" role="menuitem" data-action="upload-files"><span>▤</span><span><strong>Upload files</strong><small>Attach documents or photos</small></span></button>
             <button type="button" role="menuitem" data-action="camera"><span>◎</span><span><strong>Take a photo</strong><small>Use your camera</small></span></button>
             <button type="button" role="menuitem" data-action="create-video"><span>▶</span><span><strong>Create video</strong><small>Video tool connection needed</small></span></button>
-            <button type="button" role="menuitem" data-action="code"><span>⌘</span><span><strong>Code & tasks</strong><small>Plan a coding task</small></span></button>
+            <button type="button" role="menuitem" data-action="code"><span>⌘</span><span><strong>Code</strong><small>Build or change code</small></span></button>\n            <button type="button" role="menuitem" data-action="task"><span>✓</span><span><strong>Task</strong><small>Plan a task for Shady</small></span></button>
             <button type="button" role="menuitem" data-action="settings"><span>⚙</span><span><strong>Tools & settings</strong><small>Model and conversation controls</small></span></button>
           </div>
           <div class="action-settings" id="action-settings" hidden>
@@ -253,7 +253,7 @@
           </div>
         </div>
         <div class="hidden-chat-controls" hidden>
-          <select id="mode" aria-label="Chat mode"><option value="chat">Chat</option><option value="create">Create a picture</option><option value="edit">Edit a photo</option><option value="code">Write code</option></select>
+          <select id="mode" aria-label="Chat mode"><option value="chat">Chat</option><option value="create">Create a picture</option><option value="edit">Edit a photo</option><option value="code">Write code</option><option value="task">Plan a task</option></select>
         </div>
         <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Photo to edit (JPEG, PNG or WebP, up to 10 MB)" hidden>
         <img id="photo-preview" alt="Selected photo preview" hidden>
